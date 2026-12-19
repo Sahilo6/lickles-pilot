@@ -1,0 +1,4 @@
+platform,cities,internal_code,start,end,discount_pct
+Blinkit,Bengaluru; Mumbai; Delhi NCR; Hyderabad,LK-MK-PERI,2026-10-10,2026-10-16,15
+Swiggy Instamart,Mumbai; Bengaluru,LK-RC-SCHZ,2026-11-20,2026-11-26,15
+Zepto,Bengaluru; Mumbai; Delhi NCR; Hyderabad,LK-MK-BUTG,2026-12-05,2026-12-11,15

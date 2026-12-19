@@ -1,0 +1,9 @@
+internal_code,batch_size,lead_time_days,shelf_life_days,in_production_qty,in_production_ready_date
+LK-MK-PERI,1500,5,180,0,
+LK-MK-BUTG,1500,5,180,0,
+LK-MK-WASA,1500,5,180,0,
+LK-MK-TRUF,1500,5,180,1500,2026-12-21
+LK-RC-SCHZ,2000,5,180,2000,2026-12-22
+LK-RC-LEMS,2000,5,180,0,
+LK-RC-TRUF,2000,5,180,0,
+LK-RC-WASA,2000,5,180,0,

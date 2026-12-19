@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lickles ops (sample data)</title>
+<link rel="preload" href="assets/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css?v=6">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 21V9"/><path d="M7 14l5-5 5 5"/><path d="M5 3h14"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 6h11v10H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="brand">Lickles <span>ops</span></div>
+  <nav class="tabs" aria-label="Sections">
+    <a class="tab" href="#today" data-view="today">Today</a>
+    <a class="tab" href="#fetch" data-view="fetch">Fetch</a>
+    <a class="tab" href="#alerts" data-view="alerts">Alerts<span class="count" id="alert-count" hidden></span></a>
+    <a class="tab" href="#plan" data-view="plan">Production</a>
+    <a class="tab" href="#grow" data-view="grow">Grow sales</a>
+    <a class="tab" href="#ask" data-view="ask">Ask</a>
+  </nav>
+  <div class="top-right">
+    <span class="sample" id="sample-badge">Sample data</span>
+    <a class="icon-btn" href="/api/excel" title="Download today's view, alerts and plan as Excel"><svg class="i"><use href="#i-download"/></svg><span>Excel</span></a>
+  </div>
+</header>
+
+<main>
+  <!-- ================= TODAY ================= -->
+  <section class="view" id="view-today" aria-label="Today">
+    <div class="panel ask" data-ask="today"></div>
+
+    <div class="grid-main">
+      <div class="panel">
+        <div class="leak-total">
+          <div class="num" id="leak-num">₹0</div>
+          <div class="lbl" id="leak-lbl">at risk today</div>
+          <div class="delta" id="leak-delta" hidden></div>
+        </div>
+        <div class="alerts" id="today-alerts"></div>
+        <a class="link-btn see-all" href="#alerts" id="see-all">See all alerts <svg class="i"><use href="#i-arrow"/></svg></a>
+      </div>
+
+      <aside class="panel">
+        <div class="panel-head"><h2>Portals</h2><div class="end"><a class="btn small leaf" href="#fetch">Fetch</a></div></div>
+        <div class="muted" id="portal-sub" style="font-size:14px"></div>
+        <ul class="portal-list" id="portal-list"></ul>
+        <div class="kv">
+          <div><div class="k" id="sold-k">Sold yesterday</div><div class="big-figure" id="sold-v"></div></div>
+          <div><div class="k">Sales lost to stockouts, last 30 days</div><div class="big-figure" id="lost-v"></div></div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="panel" style="margin-top:24px">
+      <div class="panel-head"><h2 id="sold-title">Units sold</h2><span class="sub">Red: out of stock at the end of the day</span>
+        <div class="end"><div class="seg" id="city-seg" role="group" aria-label="City"></div></div></div>
+      <div class="tbl-wrap"><table id="today-table"></table></div>
+    </div>
+
+    <div class="panel" style="margin-top:24px">
+      <div class="panel-head"><h2>Units sold per day, last 30 days</h2><span class="sub">All products, by platform</span></div>
+      <div id="line-chart"></div>
+    </div>
+  </section>
+
+  <!-- ================= FETCH ================= -->
+  <section class="view" id="view-fetch" aria-label="Fetch from portals">
+    <div class="page-title"><h1>Fetch from portals</h1><p>The robot is real. The five portals are local mock copies, because we don't have access to the real ones yet.</p></div>
+    <div class="fetch-grid">
+      <form class="panel form-stack" id="fetch-form">
+        <div class="field"><span>Dates</span>
+          <div class="dates"><input class="input" type="date" id="f-from" aria-label="From"><input class="input" type="date" id="f-to" aria-label="To"></div>
+        </div>
+        <div class="field"><span>Portals</span><div class="portal-picks" id="f-portals"></div></div>
+        <label class="check"><input type="checkbox" id="f-show"><span>Show the browser while it works<small>Opens its own Chrome window. Share your whole screen.</small></span></label>
+        <label class="check"><input type="checkbox" id="f-broken"><span>Simulate: Zepto changed its export<small>Renames one column in Zepto's file. Untick after.</small></span></label>
+        <button class="btn big leaf" type="submit" id="f-go"><svg class="i"><use href="#i-play"/></svg>Fetch now</button>
+      </form>
+
+      <div class="stack">
+        <div class="panel">
+          <div class="panel-head"><h2 id="run-title">What the robot does for each portal</h2><span class="sub" id="run-sub"></span></div>
+          <ol class="steps-explain" id="run-explain">
+            <li>Opens the seller portal and logs in with the saved login</li>
+            <li>Waits for the login-code email and types the code</li>
+            <li>Picks your dates and downloads the sales and stock report</li>
+            <li>Checks every column and product code, then adds the rows</li>
+          </ol>
+          <ul class="run-list" id="run-list" hidden></ul>
+          <div id="run-result"></div>
+          <p class="note">In the live system this runs by itself every morning at 7:00, and you get a message if a portal fails.</p>
+        </div>
+
+        <div class="panel" id="files-panel" hidden>
+          <div class="panel-head"><h2>Downloaded and checked</h2><div class="end"><button class="btn small ghost" id="clear-files">Clear</button></div></div>
+          <div class="tbl-wrap"><table id="files-table"></table></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Or add files by hand</h2></div>
+          <label class="drop" id="drop"><svg class="i"><use href="#i-upload"/></svg><span>Drop portal exports here, or click to choose. Any of the five layouts.</span><input type="file" accept=".csv" multiple hidden id="file-in"></label>
+          <details>
+            <summary><svg class="i"><use href="#i-chev"/></svg>What changes for the real portals</summary>
+            <ul class="body">
+              <li><b>Your OK first.</b> A robot on your seller login must be allowed by you and by each portal's terms. Where a portal can email a scheduled report, we use that instead.</li>
+              <li><b>Login codes.</b> Here the code comes from a fake inbox. For real: a shared ops inbox the system can read, or the robot asks your team on WhatsApp.</li>
+              <li><b>Passwords</b> live in an encrypted secrets store, never in a sheet or in code.</li>
+              <li><b>When a portal changes</b>, the check step catches it and the other portals still go through.</li>
+            </ul>
+          </details>
+          <details>
+            <summary><svg class="i"><use href="#i-chev"/></svg>Runs this session and reset</summary>
+            <div class="body"><div id="fetch-log" class="muted">No runs yet.</div>
+              <div><button class="btn small ghost" id="reset"><svg class="i"><use href="#i-reset"/></svg>Reset the demo to before the fetch</button></div></div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ALERTS ================= -->
+  <section class="view" id="view-alerts" aria-label="Alerts">
+    <div class="page-title"><h1 id="alerts-title">Alerts</h1><p>Most money at risk first.</p></div>
+    <div class="panel">
+      <div class="panel-head"><div class="seg" id="type-seg" role="group" aria-label="Alert type"></div>
+        <div class="end"><label class="muted" style="font-size:14px;display:flex;gap:8px;align-items:center">Platforms accept at least <input class="input" type="number" id="min-shelf" min="15" max="150" step="5" style="width:78px;height:34px"> days of shelf life</label></div></div>
+      <div class="alerts" id="all-alerts"></div>
+      <p class="note">₹ at risk: for a stockout, normal daily sales × (days out + 14); for low stock, the sales the shelf would miss over 14 days; near expiry, the value of units that won't sell before the cut-off; for a PO, its value.</p>
+    </div>
+    <div class="panel" style="margin-top:24px">
+      <div class="panel-head"><h2>Open POs</h2><span class="sub">Change a status and the alerts update</span></div>
+      <div class="tbl-wrap" style="max-height:520px;overflow:auto"><table id="po-table"></table></div>
+    </div>
+    <div class="two" style="margin-top:24px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <div class="stack">
+        <div class="panel">
+          <div class="panel-head"><h2>Change log</h2></div>
+          <div id="audit" class="muted">Nothing changed yet. Mark a PO shipped or pause ads and it shows here.</div>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="panel">
+          <div class="panel-head"><h2>Morning message</h2><div class="end"><button class="btn small ghost" data-copy="message"><svg class="i"><use href="#i-copy"/></svg>Copy</button></div></div>
+          <div class="message" id="message-alerts"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PRODUCTION ================= -->
+  <section class="view" id="view-plan" aria-label="Production plan">
+    <div class="page-title"><h1>Production plan</h1><p>An estimate, not a forecast yet. The pilot tests it against your real history.</p></div>
+    <div class="panel"><div id="plan-rows"></div>
+      <details>
+        <summary><svg class="i"><use href="#i-chev"/></svg>How is this calculated?</summary>
+        <ol class="body">
+          <li><b>Demand for the next 14 days.</b> For every product, platform and city: the average for each weekday over the last 4 weeks, added up over the next 14 days. Out-of-stock days are left out, because zero sales then does not mean zero demand.</li>
+          <li><b>What you have.</b> Stock on the platforms, plus warehouse stock with more than <span class="min-shelf-txt">60</span> days of shelf life left, plus batches already in production. A 25% safety buffer goes on top of demand.</li>
+          <li><b>What to make.</b> If demand plus buffer is more than what you have, round the gap up to whole batches and start early enough for the batch to be ready (5 days here) before stock runs out. More than 45 days of stock: don't make any.</li>
+          <li class="muted">Batch sizes, lead time and shelf life here are guesses for the demo.</li>
+        </ol>
+      </details>
+    </div>
+  </section>
+
+  <!-- ================= GROW ================= -->
+  <section class="view" id="view-grow" aria-label="Grow sales">
+    <div class="page-title"><h1>What moves sales</h1><p>Learned from 90 days of sample data. On your data, the same method gives your numbers.</p></div>
+    <div class="panel"><div class="facts" id="facts"></div></div>
+    <div class="two" style="margin-top:24px">
+      <div class="panel">
+        <div class="panel-head"><h2>Sales by search position</h2><span class="sub">100 = an item's normal day</span></div>
+        <div id="rank-chart"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>What if</h2><span class="sub">Change the discount, ads or costs for one item</span></div>
+        <div class="whatif-pick">
+          <select class="input" id="w-prod" aria-label="Product"></select>
+          <select class="input" id="w-plat" aria-label="Platform"></select>
+          <select class="input" id="w-city" aria-label="City"></select>
+        </div>
+        <div class="levers">
+          <label class="field"><div class="lever-top"><span class="muted" style="font-weight:700;font-size:14px">Discount</span><b id="w-disc-v">0%</b></div><input type="range" id="w-disc" min="0" max="30" step="5"></label>
+          <label class="field"><div class="lever-top"><span class="muted" style="font-weight:700;font-size:14px">Ads per day</span><b id="w-spend-v">₹0</b></div><input type="range" id="w-spend" min="0" max="3000" step="100"></label>
+          <label class="field"><span>Cost to make one pack (₹)</span><input class="input" type="number" id="w-cogs" step="1" min="10" max="120"></label>
+          <label class="field"><span>Platform margin (%)</span><input class="input" type="number" id="w-margin" step="1" min="5" max="50"></label>
+        </div>
+        <div id="whatif-out"></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:24px">
+      <div class="panel-head"><h2>Best moves this week</h2><span class="sub">Two simple moves tried on every item, ranked by extra profit a day</span></div>
+      <div class="tbl-wrap"><table id="moves"></table></div>
+      <p class="note">"Restock first" means pushing it now would just sell it out faster. Costs, platform margins and freight are assumptions until we have your real terms.</p>
+      <details>
+        <summary><svg class="i"><use href="#i-chev"/></svg>How sure is this, and how we'd check it for real</summary>
+        <div class="body">
+          <p>The sample data has known effects planted in it, so we can check the method finds them:</p>
+          <div class="tbl-wrap" style="max-width:640px"><table id="truth"></table></div>
+          <ul>
+            <li>Only in-stock days are used, so stockouts don't look like low demand.</li>
+            <li>On real data, ads and discounts often run when demand is already high, which flatters them. Before a big change we run it in one city for 2 weeks and keep a similar city as the control.</li>
+            <li>With a few months of history the numbers come with a range, not a single figure.</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ================= ASK ================= -->
+  <section class="view" id="view-ask" aria-label="Ask">
+    <div class="page-title"><h1>Ask</h1><p>Six sample questions. The full version takes any question in plain language; every number in the answer still comes from a query like the one shown.</p></div>
+    <div class="panel ask" data-ask="page"></div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js?v=6"></script>
+</body>
+</html>

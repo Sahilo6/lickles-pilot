@@ -1,0 +1,16 @@
+.DS_Store
+.vscode/
+__pycache__/
+*.pyc
+.venv/
+.env
+.streamlit/secrets.toml
+
+# Robot downloads and the fake OTP inbox
+lickles-demo/runtime/
+# Design-tool scratch files
+lickles-demo/.impeccable/
+
+# Copies made for sharing
+*.zip
+Lickles_md_files/

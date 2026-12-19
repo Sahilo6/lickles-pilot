@@ -1,0 +1,33 @@
+order_date,sku_id,sku_title,city_name,units_sold,net_sales,soh
+18/12/2026,zp_7f4a94,Butter Garlic Popped Lotus Seeds (40 g),Bengaluru,11,1430.0,242
+18/12/2026,zp_7f4a94,Butter Garlic Popped Lotus Seeds (40 g),Gurgaon,16,2080.0,121
+18/12/2026,zp_7f4a94,Butter Garlic Popped Lotus Seeds (40 g),Hyderabad,8,1040.0,95
+18/12/2026,zp_7f4a94,Butter Garlic Popped Lotus Seeds (40 g),Mumbai,19,2470.0,214
+18/12/2026,zp_7f3a91,Peri Peri Popped Lotus Seeds (40 g),Bengaluru,34,4420.0,114
+18/12/2026,zp_7f3a91,Peri Peri Popped Lotus Seeds (40 g),Gurgaon,15,1950.0,101
+18/12/2026,zp_7f3a91,Peri Peri Popped Lotus Seeds (40 g),Hyderabad,9,1170.0,38
+18/12/2026,zp_7f3a91,Peri Peri Popped Lotus Seeds (40 g),Mumbai,12,1560.0,228
+18/12/2026,zp_7f6a9a,Truffle Popped Lotus Seeds (40 g),Bengaluru,4,600.0,43
+18/12/2026,zp_7f6a9a,Truffle Popped Lotus Seeds (40 g),Gurgaon,9,1350.0,8
+18/12/2026,zp_7f6a9a,Truffle Popped Lotus Seeds (40 g),Hyderabad,1,150.0,13
+18/12/2026,zp_7f6a9a,Truffle Popped Lotus Seeds (40 g),Mumbai,4,600.0,35
+18/12/2026,zp_7f5a97,Wasabi Popped Lotus Seeds (40 g),Bengaluru,11,1650.0,105
+18/12/2026,zp_7f5a97,Wasabi Popped Lotus Seeds (40 g),Gurgaon,5,750.0,59
+18/12/2026,zp_7f5a97,Wasabi Popped Lotus Seeds (40 g),Hyderabad,0,0.0,56
+18/12/2026,zp_7f5a97,Wasabi Popped Lotus Seeds (40 g),Mumbai,10,1500.0,86
+18/12/2026,zp_7f8aa0,"Brown Rice Chips, Lemon Salt (40 g)",Bengaluru,7,693.0,67
+18/12/2026,zp_7f8aa0,"Brown Rice Chips, Lemon Salt (40 g)",Gurgaon,10,990.0,20
+18/12/2026,zp_7f8aa0,"Brown Rice Chips, Lemon Salt (40 g)",Hyderabad,4,396.0,44
+18/12/2026,zp_7f8aa0,"Brown Rice Chips, Lemon Salt (40 g)",Mumbai,12,1188.0,106
+18/12/2026,zp_7f7a9d,"Brown Rice Chips, Schezwan (40 g)",Bengaluru,17,1683.0,151
+18/12/2026,zp_7f7a9d,"Brown Rice Chips, Schezwan (40 g)",Gurgaon,12,1188.0,19
+18/12/2026,zp_7f7a9d,"Brown Rice Chips, Schezwan (40 g)",Hyderabad,9,891.0,10
+18/12/2026,zp_7f7a9d,"Brown Rice Chips, Schezwan (40 g)",Mumbai,15,1485.0,148
+18/12/2026,zp_7f9aa3,"Brown Rice Chips, Truffle (40 g)",Bengaluru,5,495.0,64
+18/12/2026,zp_7f9aa3,"Brown Rice Chips, Truffle (40 g)",Gurgaon,5,495.0,18
+18/12/2026,zp_7f9aa3,"Brown Rice Chips, Truffle (40 g)",Hyderabad,3,297.0,1
+18/12/2026,zp_7f9aa3,"Brown Rice Chips, Truffle (40 g)",Mumbai,3,297.0,38
+18/12/2026,zp_7faaa6,"Brown Rice Chips, Wasabi (40 g)",Bengaluru,9,891.0,24
+18/12/2026,zp_7faaa6,"Brown Rice Chips, Wasabi (40 g)",Gurgaon,6,594.0,47
+18/12/2026,zp_7faaa6,"Brown Rice Chips, Wasabi (40 g)",Hyderabad,1,99.0,10
+18/12/2026,zp_7faaa6,"Brown Rice Chips, Wasabi (40 g)",Mumbai,5,495.0,13
