@@ -1,16 +1,45 @@
-.DS_Store
-.vscode/
-__pycache__/
-*.pyc
-.venv/
+# ---- Secrets: never commit ----
 .env
+.env.*
+!.env.example
 .streamlit/secrets.toml
+*.pem
+*.key
+credentials*.json
+.aws/
 
-# Robot downloads and the fake OTP inbox
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# ---- Node (deck and PDF build scripts) ----
+node_modules/
+
+# ---- Demo runtime: robot downloads and the fake OTP inbox ----
 lickles-demo/runtime/
-# Design-tool scratch files
+
+# ---- Design-tool scratch files ----
+.impeccable/
 lickles-demo/.impeccable/
 
-# Copies made for sharing
+# ---- Office and LibreOffice lock files (made while a file is open) ----
+~$*
+.~lock.*#
+
+# ---- Copies made for sharing ----
 *.zip
 Lickles_md_files/
+
+# ---- OS and editor ----
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.log

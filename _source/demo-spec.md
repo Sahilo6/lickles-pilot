@@ -392,7 +392,7 @@ The build follows sections 1 to 7. After it, three more things she asked about o
 - Booking the IM-2307 slot then takes the total to ₹1.85 lakh in 4 alerts.
 
 **Checks done on the web app** (on top of section 6):
-- 18 tests pass.
+- 23 tests pass.
 - No console errors across every screen, driven with Playwright at 1440×900.
 - At 390×844 (phone) there is no sideways scroll.
 - The red total and the top alert's "Pause ads" button are fully visible without scrolling at both sizes, and the button responds.

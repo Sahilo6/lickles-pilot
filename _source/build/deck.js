@@ -177,8 +177,9 @@ pres.addSection({ title: "The solution" });
     "The beat to land: Today starts at 3.62 lakh rupees at risk in 18 alerts, on data up to the 17th. Fetch yesterday's files, " +
     "click See today, and stay quiet while the total counts down to 2.33 lakh in 5 alerts. Yesterday's files show 14 shelves " +
     "were restocked, so those alerts closed by themselves; what's left still needs a person.\n\n" +
-    "If she asks for the dashboard itself: 'Yes, later. For two weeks the same numbers go into your tracker and onto " +
-    "your phone, so we prove them on your data first. The dashboard is a separate, fixed quote after that.'\n\n" +
+    "If she asks for the dashboard itself: 'Yes, later. For two weeks the same numbers go on a plain results page, in an " +
+    "AWS account in your name, and onto your phone, so we prove them on your data first. The dashboard is a separate, " +
+    "fixed quote after that.'\n\n" +
     "If the demo fails, this slide is the fallback: the screenshot is the app, and the morning message is what lands on " +
     "your phone at 10 am, built from your own files.");
 }
@@ -245,13 +246,13 @@ pres.addSection({ title: "The solution" });
   arrow(s, 2.15, 2.55, 0.35, THEME.colors.accent4);
   col(2.55, 1.5, ["Check, clean, combine\n\nOne code per product"], C.accent2, C.background1);
   arrow(s, 4.1, 2.55, 0.35, THEME.colors.accent4);
-  col(4.5, 1.4, ["Database\n\nYour data, your account"], C.text2, C.background1);
+  col(4.5, 1.4, ["One database\n\nIn your own AWS account"], C.text2, C.background1);
   arrow(s, 5.95, 2.55, 0.35, THEME.colors.accent4);
   col(6.35, 1.5, ["Forecast and rules\n\nAlerts and production suggestion"], C.accent1, C.background1);
   arrow(s, 7.9, 2.55, 0.35, THEME.colors.accent4);
-  col(8.3, 1.2, ["Google Sheet", "Morning message", "Dashboard\n(later)"], C.background2, C.text2);
+  col(8.3, 1.2, ["Results page", "Morning message", "Dashboard\n(later)"], C.background2, C.text2);
   const notes = [
-    "Pilot: your team drops the files, no passwords. Later: a robot fetches each report, with your OK",
+    "Pilot: your team uploads the files, no portal passwords. Later: reports come in by themselves, with your OK",
     "Every number comes from a calculation, never from an AI guess",
   ];
   notes.forEach((t, i) => {
@@ -262,99 +263,189 @@ pres.addSection({ title: "The solution" });
   s.addNotes(
     "1. Your portal exports, warehouse stock and PO list all go into one place.\n" +
     "2. Each file is checked and cleaned, and every platform's product code is matched to one Lickles code.\n" +
-    "3. Everything is stored in a database that you own.\n" +
+    "3. Clean rows go into one database, in an AWS account in your name, in Mumbai. You own it from the first day of the pilot.\n" +
     "4. Ordinary maths, not AI guesswork, estimates demand, raises the alerts and suggests what to produce.\n" +
-    "5. Your team sees it in the Google Sheet they already use; later they can ask questions in plain language.\n\n" +
-    "For the pilot the database is a Google Sheet, and the dashboard from the demo and the assistant are not built. " +
+    "5. Your team sees it on a plain results page and in a morning message; later they can ask questions in plain language.\n\n" +
+    "In the pilot your team still downloads the files and uploads them on a web page. Everything after the upload is the real " +
+    "system: the checks, the database, the alerts. The dashboard from the demo and the assistant are not built in the pilot. " +
     "Both read from the same calculations, so they can be added later without rebuilding anything. Say so if asked.\n" +
-    "Automatic collection from the portals comes after the pilot: scheduled email reports first, then the fetch " +
+    "Automatic collection from the portals comes after the pilot: an emailed report wherever a portal can send one, then the fetch " +
     "robot you saw in the demo, only with your OK and a check of each portal's terms, one portal at a time. " +
-    "Logins and OTPs go in a secrets store, never in the code.");
+    "Logins and OTPs are stored encrypted in your AWS account, never in the code.");
 }
 
 // ---------------- 7. System architecture ----------------
 {
   const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "The solution" });
-  s.addText("System architecture", { placeholder: "title" });
-  // Six columns. Top row runs in the pilot; the box under each one plugs into it later.
-  const W = [1.3, 1.2, 1.3, 1.25, 1.3, 1.45], GAP = 0.216;
-  const X = W.map((_, i) => 0.5 + W.slice(0, i).reduce((a, b) => a + b + GAP, 0));
-  const mid = (i) => X[i] + W[i] / 2;
-  const TOP = 1.75, TOP_H = 1.1, LOW = 3.5, LOW_H = 1.0;
+  // Five stages, left to right, on a security and operations band. Bold tags say when each part arrives.
+  // Icons: official AWS Architecture Icons (release 31 Jul 2026), unaltered, in aws-icons/.
+  const ICON = (n) => `${__dirname}/aws-icons/${n}.png`;
+  // Local helpers: 10 pt text, small-radius boxes, grey connector lines.
+  const txt = (text, o) => s.addText(text, { isTextBox: true, margin: 0, fontSize: 10, color: C.text1, ...o });
+  const rbox = (o) => s.addShape(pres.shapes.ROUNDED_RECTANGLE, { rectRadius: 0.06, line: { type: "none" }, ...o });
   const GREY = THEME.colors.accent4;
-  const line = (o, l) => s.addShape(pres.shapes.LINE, { w: 0, h: 0, ...o, line: { color: GREY, width: 1.75, ...l } });
-  const node = (i, y, h, head, sub, fill, color, subColor) => {
-    box(s, { x: X[i], y, w: W[i], h, fill: { color: fill }, objectName: head });
-    T(s, [
-      { text: head, options: { bold: true, fontSize: 12, color, breakLine: true } },
-      { text: sub, options: { fontSize: 11, color: subColor || color } },
-    ], { x: X[i] + 0.05, y, w: W[i] - 0.1, h, align: "center", valign: "middle" });
-  };
-  const later = (i, head, sub) => {
-    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: X[i], y: LOW, w: W[i], h: LOW_H, rectRadius: 0.08,
-      fill: { color: C.background1 }, line: { color: GREY, width: 1.25, dashType: "dash" }, objectName: `later: ${head}` });
-    T(s, [
-      { text: head, options: { bold: true, fontSize: 12, color: C.text2, breakLine: true } },
-      { text: sub, options: { fontSize: 11, color: C.text1 } },
-    ], { x: X[i] + 0.05, y: LOW, w: W[i] - 0.1, h: LOW_H, align: "center", valign: "middle" });
-  };
+  const ln = (o, l) => s.addShape(pres.shapes.LINE, { w: 0, h: 0, ...o, line: { color: GREY, width: 1.5, ...l } });
 
-  // The client's own account: everything in the pilot sits inside it.
-  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: X[1] - 0.11, y: 1.15, w: 9.5 - X[1] + 0.11, h: 1.83, rectRadius: 0.08,
-    fill: { color: C.background2 }, line: { color: C.accent5, width: 1 }, objectName: "your Google account" });
-  T(s, "The pilot: inside your own Google account", { x: X[1], y: 1.2, w: 3.6, h: 0.28, bold: true, fontSize: 12,
-    color: C.accent2 });
+  s.addText("System architecture", { placeholder: "title" });
 
-  const half = (TOP_H - 0.1) / 2, y2 = TOP + half + 0.1;
-  node(0, TOP, half, "5 portals", "sales exports", C.accent5, C.text2);
-  node(0, y2, half, "Your sheets", "stock, batches, POs", C.accent5, C.text2);
-  node(1, TOP, TOP_H, "Drop folder", "Your team adds the files. No passwords", C.background1, C.text2, C.text1);
-  node(2, TOP, TOP_H, "Check and clean", "One product code. Bad files rejected", C.accent2, C.background1);
-  node(3, TOP, TOP_H, "Combined table", "A Google Sheet you own", C.text2, C.background1);
-  node(4, TOP, TOP_H, "Calculations", "Alerts and what to make. No AI guesses", C.accent1, C.background1);
-  node(5, TOP, half, "Your tracker", "updated by 10 am", C.background1, C.text2, C.text1);
-  node(5, y2, half, "Morning message", "on your phone", C.background1, C.text2, C.text1);
+  // ---- Cost callout, top right ----
+  rbox({ x: 5.3, y: 0.27, w: 4.2, h: 0.8, fill: { color: C.background2 }, objectName: "cost callout" });
+  txt([
+    { text: "No server running all day. You pay only when it runs.", options: { bold: true, fontSize: 11, color: C.text2, breakLine: true } },
+    { text: "Our estimate: about ₹800 a month to AWS before tax, on guessed file sizes. It covers getting the files in, " +
+        "storing them and the maths. Not the AI questions or new forecast models.", options: {} },
+  ], { x: 5.4, y: 0.27, w: 4.0, h: 0.8, valign: "middle", lineSpacingMultiple: 0.92, objectName: "cost text" });
 
-  const flow = (i, y) => line({ x: X[i] + W[i] + 0.02, y, w: GAP - 0.04 }, { endArrowType: "triangle" });
-  flow(0, TOP + half / 2); flow(0, y2 + half / 2);
-  [1, 2, 3].forEach((i) => flow(i, TOP + TOP_H / 2));
-  flow(4, TOP + half / 2); flow(4, y2 + half / 2);
+  // ---- Five stages ----
+  const X0 = 0.5, GAP = 0.075;
+  const HDR_Y = 1.17, HDR_H = 0.44, CARD_Y = 1.65, CARD_H = 2.73;     // cards end at 4.38
+  const LANE_Y = 4.52, BAND_Y = 4.64, BAND_H = 0.44;                   // band ends at 5.08
+  const ICO = 0.36;
 
-  // Feedback loop: what the team marks done goes back into the table.
-  const LOOP = 1.55;
-  line({ x: mid(5), y: LOOP, h: TOP - LOOP });
-  line({ x: mid(3), y: LOOP, w: mid(5) - mid(3) });
-  line({ x: mid(3), y: LOOP, h: TOP - LOOP - 0.02 }, { endArrowType: "triangle" });
-  T(s, "Your team's PO and slot updates", { x: mid(3), y: 1.2, w: mid(5) - mid(3), h: 0.28, align: "center",
-    fontSize: 11, color: C.text1 });
+  // when: bold tag in front of a line. On the dark card it is amber, elsewhere dark chili.
+  const stages = [
+    {
+      name: "Data ingestion", outcome: "Files come in by themselves", w: 2.4, head: C.accent2,
+      icons: [["eventbridge", "EventBridge\nScheduler", 0.76], ["s3", "Amazon\nS3", 0.5], ["stepfunctions", "Step\nFunctions", 0.6], ["lambda", "AWS\nLambda", 0.5]],
+      body: [
+        [null, "From Blinkit, Swiggy Instamart, Zepto, Flipkart Minutes and BB Now, plus your warehouse stock and POs."],
+        [null, "Starts at 7 am, or as soon as a file arrives. Each portal runs on its own, so one problem never holds up the rest."],
+        ["Pilot:", "your team uploads the files. This always works as a backup."],
+        ["Month 1:", "files come in on their own, by email or direct link if a portal offers it, or a robot with your written OK."],
+      ],
+    },
+    {
+      name: "Check and store", outcome: "Bad files kept out", w: 1.55, head: C.accent2,
+      icons: [["s3", "Amazon\nS3", 0.6], ["aurora", "Amazon\nAurora", 0.6]],
+      body: [
+        [null, "Checks every file: columns, dates, product codes."],
+        [null, "Bad files are set aside. Repeats count once."],
+        [null, "Originals are kept. Clean data goes into one database that sleeps when idle."],
+        ["Pilot:", "all of this from day one."],
+      ],
+    },
+    {
+      name: "Forecast and decide", outcome: "Alerts and a production plan", w: 1.9, head: C.accent1, dark: true,
+      icons: [["lambda", "AWS\nLambda", 0.6], ["aurora", "Amazon\nAurora", 0.6]],
+      body: [
+        [null, "Predicts sales for each product, platform and city. Ignores sold-out days."],
+        [null, "Flags stock-outs, near expiry and POs at risk. Says what to make, how much, when."],
+        ["Pilot:", "a weekday average."],
+        ["Month 2:", "a smarter model, if it's better."],
+        ["Month 3:", "never make more than sells before expiry."],
+      ],
+    },
+    {
+      name: "Ask", outcome: "Type a question", w: 1.45, head: C.accent4, later: true,
+      icons: [["bedrock", "Amazon\nBedrock", 0.6], ["aurora", "Amazon\nAurora", 0.6]],
+      body: [
+        [null, "Ask a question. The AI finds the numbers in your data and answers in a sentence."],
+        [null, "It never makes up a number."],
+        ["Later.", "Tool not chosen yet. Likely Amazon Bedrock."],
+      ],
+    },
+    {
+      name: "Deliver and act", outcome: "Sent every morning", w: 1.4, head: C.accent2,
+      icons: [["ses", "Amazon\nSES", 0.52], ["cloudfront", "Amazon\nCloudFront", 0.74]],
+      body: [
+        ["Pilot:", "a morning message and a simple results page."],
+        ["Month 3:", "a dashboard, if you want one."],
+        [null, "Your team marks POs as shipped, and the next run uses that."],
+      ],
+    },
+  ];
 
-  // Later row
-  T(s, "Later, each with your OK", { x: 0.5, y: 3.12, w: 1.95, h: 0.28, bold: true, fontSize: 12, color: C.text2 });
-  later(0, "Secrets store", "Logins and OTPs, never in code");
-  later(1, "Fetch robot", "Replaces the daily download");
-  later(2, "More inputs", "Ads, search rank, your costs");
-  later(3, "Database", "When a sheet gets too small");
-  later(4, "Profit model", "Profit per pack, tested forecast");
-  later(5, "Dashboard", "And plain-language questions");
-  line({ x: X[0] + W[0] + 0.02, y: LOW + LOW_H / 2, w: GAP - 0.04 }, { endArrowType: "triangle" });
-  [1, 2, 3, 4, 5].forEach((i) =>
-    line({ x: mid(i), y: TOP + TOP_H + 0.03, h: LOW - TOP - TOP_H - 0.05 }, { beginArrowType: "triangle", dashType: "dash" }));
-  T(s, "Solid boxes are the 2-week pilot. Dashed boxes plug into the same flow later.",
-    { x: 0.5, y: 4.72, w: 9, h: 0.3, fontSize: 12, italic: true, color: C.accent4 });
-  s.addNotes(
-    "This is the technical version of the last slide. Skip it unless she or someone technical asks how it's built.\n\n" +
-    "Read the top row left to right: your team drops the portal exports and your stock and PO sheets into one folder. " +
-    "A small script checks and cleans each file and matches product codes. If a portal changes its layout, the file is " +
-    "rejected and flagged, never mixed in. Clean rows go into one table, the calculations run on it, and the result lands " +
-    "in your tracker and on your phone.\n\n" +
-    "The line on top: when your team marks a PO shipped or a slot booked, it goes back into the table, so the next " +
-    "list is already up to date.\n\n" +
-    "All of the pilot lives in your Google account. If we stop working together, it's still yours and it keeps running.\n\n" +
-    "Bottom row: nothing here is in the pilot. Each one connects to a box that already exists. Scheduled email reports " +
-    "come before the robot where a portal offers them. The robot, its logins and the database need a small server, " +
-    "set up in your name and quoted separately.\n\n" +
-    "If asked about the demo: it runs on my laptop on made-up data, with the same steps (robot, checks, calculations, " +
-    "screen). It's not the pilot setup.");
+  let x = X0;
+  stages.forEach((st, i) => {
+    st.x = x; st.mid = x + st.w / 2;
+    const ink = st.dark ? C.background1 : C.text1;
+    const tag = st.dark ? C.accent3 : C.accent6;
+
+    // header: number, name, one-line outcome
+    rbox({ x, y: HDR_Y, w: st.w, h: HDR_H, fill: { color: st.head }, objectName: `stage ${i + 1} header` });
+    txt([
+      { text: `${i + 1}  ${st.name}`, options: { bold: true, fontSize: 12, color: C.background1, breakLine: true } },
+      { text: st.outcome, options: { fontSize: 10, color: C.background1 } },
+    ], { x: x + 0.1, y: HDR_Y, w: st.w - 0.13, h: HDR_H, valign: "middle", lineSpacingMultiple: 0.95, objectName: `stage ${i + 1} title` });
+
+    // card
+    if (st.later) {
+      s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: CARD_Y, w: st.w, h: CARD_H, rectRadius: 0.06, fill: { color: C.background1 },
+        line: { color: GREY, width: 1.25, dashType: "dash" }, objectName: `stage ${i + 1} card (later)` });
+    } else {
+      rbox({ x, y: CARD_Y, w: st.w, h: CARD_H, fill: { color: st.dark ? C.text2 : C.background2 }, objectName: `stage ${i + 1} card` });
+    }
+
+    // AWS icons with their names
+    const inner = st.w - 0.1;
+    const cells = st.icons.map((ic) => ic[2] || inner / st.icons.length);
+    let cx = x + 0.05 + (inner - cells.reduce((a, b) => a + b, 0)) / 2;
+    st.icons.forEach(([file, label], k) => {
+      s.addImage({ path: ICON(file), x: cx + (cells[k] - ICO) / 2, y: CARD_Y + 0.1, w: ICO, h: ICO, altText: `AWS icon: ${label.replace("\n", " ")}`, objectName: `icon ${label.replace("\n", " ")}` });
+      txt(label, { x: cx, y: CARD_Y + 0.1 + ICO + 0.03, w: cells[k], h: 0.32, align: "center", valign: "top", color: ink,
+        lineSpacingMultiple: 0.9, objectName: `label ${label.replace("\n", " ")}` });
+      cx += cells[k];
+    });
+
+    // text
+    const runs = [];
+    st.body.forEach(([when, text], k) => {
+      const last = k === st.body.length - 1;
+      if (when) runs.push({ text: when + (text ? " " : ""), options: { bold: true, color: tag, breakLine: !text && !last } });
+      if (text) runs.push({ text, options: { color: ink, breakLine: !last } });
+    });
+    const ty = CARD_Y + 0.1 + ICO + 0.03 + 0.32 + 0.03;
+    txt(runs, { x: x + 0.1, y: ty, w: st.w - 0.2, h: CARD_Y + CARD_H - 0.05 - ty, valign: "top", lineSpacingMultiple: 0.9,
+      paraSpaceAfter: 2.5, objectName: `stage ${i + 1} text` });
+
+    x += st.w + GAP;
+  });
+
+  // flow markers between the stage headers
+  stages.slice(0, -1).forEach((st, i) => {
+    const cx = st.x + st.w + GAP / 2, cy = HDR_Y + HDR_H / 2;
+    s.addShape(pres.shapes.OVAL, { x: cx - 0.11, y: cy - 0.11, w: 0.22, h: 0.22, fill: { color: C.background1 },
+      line: { color: C.text2, width: 1 }, objectName: `flow ${i + 1} to ${i + 2}` });
+    s.addShape("triangle", { x: cx - 0.045, y: cy - 0.055, w: 0.11, h: 0.11, rotate: 90, fill: { color: C.text2 },
+      line: { type: "none" }, objectName: `flow arrow ${i + 1}` });
+  });
+
+  // feedback loop: stage 5 back into stage 2
+  const bottom = CARD_Y + CARD_H;
+  ln({ x: stages[4].mid, y: bottom + 0.01, h: LANE_Y - bottom - 0.01 });
+  ln({ x: stages[1].mid, y: LANE_Y, w: stages[4].mid - stages[1].mid });
+  ln({ x: stages[1].mid, y: bottom + 0.02, h: LANE_Y - bottom - 0.02 }, { beginArrowType: "triangle" });
+  const loopText = "Your team's updates go into the next morning's run";
+  const loopMid = (stages[1].mid + stages[4].mid) / 2;
+  txt(loopText, { x: loopMid - 1.6, y: LANE_Y - 0.1, w: 3.2, h: 0.2, align: "center", valign: "middle", fill: { color: C.background1 },
+    objectName: "feedback loop label" });
+
+  // ---- Security and operations band ----
+  rbox({ x: X0, y: BAND_Y, w: 9, h: BAND_H, fill: { color: C.accent5 }, objectName: "security and operations band" });
+  txt("Security and upkeep", { x: 0.62, y: BAND_Y, w: 0.95, h: BAND_H, valign: "middle", bold: true, color: C.text2,
+    lineSpacingMultiple: 0.92, objectName: "band label" });
+  const band = [
+    [null, "Your AWS account", "Mumbai region", 1.2],
+    ["ssm", "Logins encrypted", "Parameter Store", 1.5],
+    ["iam", "Access you can remove", "IAM role", 1.85],
+    ["cloudwatch", "Alerts if a run fails", "Amazon CloudWatch", 1.68],
+    ["cloudtrail", "Audit trail", "AWS CloudTrail", 1.35],
+  ];
+  let bx = 1.75;
+  band.forEach(([file, head, sub, w]) => {
+    let tx = bx;
+    if (file) {
+      s.addImage({ path: ICON(file), x: bx, y: BAND_Y + (BAND_H - 0.3) / 2, w: 0.3, h: 0.3, altText: `AWS icon: ${sub}`, objectName: `icon ${sub}` });
+      tx = bx + 0.36;
+    }
+    txt([
+      { text: head, options: { bold: true, color: C.text2, breakLine: true } },
+      { text: sub, options: { color: C.text1 } },
+    ], { x: tx, y: BAND_Y, w: bx + w - tx - 0.05, h: BAND_H, valign: "middle", lineSpacingMultiple: 0.92, objectName: `band: ${head}` });
+    bx += w;
+  });
+
+  s.addNotes(require(__dirname + "/slide7_notes.js"));
 }
 
 // ---------------- 8. The 2-week pilot ----------------
@@ -369,8 +460,8 @@ pres.addSection({ title: "The pilot" });
     { x: 0.7, y: 2.35, w: 2.6, h: 1.2, valign: "top", color: C.accent5 });
   const rows = [
     ["Scope", "Daily combined view, three alerts, weekly production suggestion for your top 5 SKUs"],
-    ["Success", "Tracker update under 10 minutes a day. Alerts in the sheet by 10 am on 9 of 10 working days"],
-    ["From you", "One export from each portal, a copy of the tracker, one contact for 15 minutes a day"],
+    ["Success", "Daily upload under 10 minutes. Alerts on your results page by 10 am on 9 of 10 working days"],
+    ["From you", "One export from each portal, a copy of the tracker, an AWS account in your name, one contact for 15 minutes a day"],
   ];
   rows.forEach(([h, b], i) => {
     const y = 1.25 + i * 0.85;
@@ -378,7 +469,7 @@ pres.addSection({ title: "The pilot" });
     T(s, b, { x: 5.15, y, w: 4.35, h: 0.75, valign: "top" });
   });
   const weeks = [
-    ["Week 1", "Your exports in, combined view live in your sheet"],
+    ["Week 1", "Your exports in, combined view live on your results page"],
     ["Week 2", "Alerts and production suggestion live, results review"],
   ];
   weeks.forEach(([h, b], i) => {
@@ -391,7 +482,11 @@ pres.addSection({ title: "The pilot" });
     "Say the price once, plainly, then stop talking and wait.\n\n" +
     "If they push back, keep the price and cut the scope: ₹12,000 for two platforms first, the rest after. " +
     "Do not go to free: a free pilot gets no attention from their team.\n\n" +
-    "If they ask about later: running and maintaining it is roughly ₹10,000 to ₹15,000 a month; " +
+    "The pilot runs on AWS from day one, in an account in her name. Before day one we need that account, a subdomain " +
+    "of her domain for email, and logins for the people who upload. She pays AWS directly: about ₹800 a month before tax, " +
+    "an estimate on assumed sizes (slide 7).\n\n" +
+    "'Daily upload under 10 minutes' is the time her team spends getting the day's files in, instead of the hour of pasting.\n\n" +
+    "If they ask about later: running and maintaining it is roughly ₹10,000 to ₹15,000 a month, on top of the AWS bill; " +
     "bigger builds are quoted separately after the pilot.");
 }
 
@@ -418,8 +513,12 @@ pres.addSection({ title: "The pilot" });
     { text: "send one export from each portal and a copy of the tracker. We start Monday 22 Dec.",
       options: { color: C.background1 } },
   ], { x: 0.5, y: 3.6, w: 9, h: 0.8, fontSize: 20 });
+  T(s, "All of it runs in an AWS account in your name. Each month adds to it; nothing is rebuilt.",
+    { x: 0.5, y: 4.5, w: 9, h: 0.35, fontSize: 14, color: C.accent5, objectName: "built once on AWS" });
   s.addNotes(
     "Do not price months 1 to 3 tonight. Each phase gets its own scope and price after the pilot results.\n\n" +
+    "Built once: the upload page, checks, database and alerts from the pilot stay. Month 1 only changes how the file arrives; " +
+    "months 2 and 3 add to the same calculations.\n\n" +
     "Close: 'Can you send me one export from each portal and a copy of the tracker by tomorrow evening? " +
     "I'll confirm the scope in writing the same day and we start Monday. Who should I send the one-page pilot note to?'");
 }

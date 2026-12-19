@@ -77,7 +77,25 @@ class FileReport:
     unmapped_codes: list[str] = field(default_factory=list)
     bad_dates: int = 0
     unknown_cities: list[str] = field(default_factory=list)
+    bad_numbers: int = 0   # rows skipped: units, sales or stock blank or unreadable
+    merged_rows: int = 0   # rows added into another row of the same day, product and city
     error: str = ""
+
+    def notes(self) -> list[str]:
+        """Everything a person should know about a file that was read, in plain words."""
+        out = []
+        if self.bad_numbers:
+            out.append(f"{self.bad_numbers} row(s) skipped: units, sales or stock was blank or not a number.")
+        if self.bad_dates:
+            out.append(f"{self.bad_dates} row(s) skipped: the date couldn't be read.")
+        if self.unmapped_codes:
+            out.append(f"Product code(s) not in the SKU map, skipped: {', '.join(self.unmapped_codes)}.")
+        if self.unknown_cities:
+            out.append(f"City name(s) not recognised, kept as written: {', '.join(self.unknown_cities)}.")
+        if self.merged_rows:
+            out.append(f"{self.merged_rows} row(s) added into the same day, product and city "
+                       "(for example Thane into Mumbai).")
+        return out
 
 
 def _text(src) -> tuple[str, str]:
@@ -117,6 +135,13 @@ def parse_yearless(values: pd.Series, reference: pd.Timestamp) -> pd.Series:
     too_late = parsed > ref + pd.Timedelta(days=7)
     parsed[too_late] = parsed[too_late] - pd.DateOffset(years=1)
     return parsed
+
+
+def _number(values: pd.Series) -> pd.Series:
+    """Read '1,200', '₹1,200.50' or ' 12 ' as numbers. Blank or unreadable gives NaN, never 0:
+    a blank stock cell read as 0 would raise a false out-of-stock alert."""
+    text = values.fillna("").astype(str).str.replace(r"(?i)rs\.?|[₹,\s]", "", regex=True)
+    return pd.to_numeric(text, errors="coerce")
 
 
 def read_portal(src, sku_map: pd.DataFrame, reference: pd.Timestamp | None = None) -> tuple[pd.DataFrame, FileReport]:
@@ -162,9 +187,9 @@ def read_portal(src, sku_map: pd.DataFrame, reference: pd.Timestamp | None = Non
             "internal_code": internal,
             "platform": platform,
             "city": city.fillna(city_raw),
-            "units": pd.to_numeric(raw[c["units"]], errors="coerce").fillna(0).astype(int),
-            "sales_value": pd.to_numeric(raw[c["sales_value"]], errors="coerce").fillna(0.0),
-            "closing_stock": pd.to_numeric(raw[c["closing_stock"]], errors="coerce").fillna(0).astype(int),
+            "units": _number(raw[c["units"]]),
+            "sales_value": _number(raw[c["sales_value"]]),
+            "closing_stock": _number(raw[c["closing_stock"]]),
         }
     )
     report.platform = platform
@@ -173,6 +198,17 @@ def read_portal(src, sku_map: pd.DataFrame, reference: pd.Timestamp | None = Non
     report.unknown_cities = sorted(city_raw[city.isna()].unique().tolist())
 
     df = df.dropna(subset=["date", "internal_code"])
+    numbers = ["units", "sales_value", "closing_stock"]
+    bad = df[numbers].isna().any(axis=1)
+    report.bad_numbers = int(bad.sum())
+    df = df[~bad]
+    # Two names for one city (Thane and Mumbai), or one row per dark store: add them up.
+    # Keeping only one of them would undercount sales and stock without saying so.
+    rows_in = len(df)
+    df = df.groupby(KEY, as_index=False, sort=False)[numbers].sum()
+    report.merged_rows = rows_in - len(df)
+    df["units"] = df["units"].astype(int)
+    df["closing_stock"] = df["closing_stock"].astype(int)
     names = dict(zip(sku_map["internal_code"], sku_map["product_name"]))
     df["product"] = df["internal_code"].map(names)
     report.rows = len(df)

@@ -7,6 +7,7 @@ change log. POST /api/reset puts everything back to the pre-fetch state for anot
 """
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import math
@@ -80,9 +81,15 @@ def portal_url() -> str:
 
 
 # ---------------------------------------------------------------- computing the views
+def _digest(files: dict[str, bytes]) -> tuple:
+    return tuple(sorted((name, hashlib.sha256(data).hexdigest()) for name, data in files.items()))
+
+
 def compute():
     """Everything the screens need, recomputed only when the inputs change."""
-    key = (tuple(sorted(S.fetched)), tuple(sorted(S.uploaded)), tuple(sorted(S.po_status.items())), S.min_shelf)
+    # Key on what is in each file, not only its name: a corrected file re-sent under the
+    # same name must be read again, never served from the old result.
+    key = (_digest(S.fetched), _digest(S.uploaded), tuple(sorted(S.po_status.items())), S.min_shelf)
     if S._cache_key == key:
         return S._cache
     L.MIN_SHELF_DAYS = S.min_shelf
@@ -105,7 +112,7 @@ def compute():
     alerts = L.all_alerts(sales, m, LV.ads, LV.ranks)
     plan = L.production_plan(sales, m)
     message = L.morning_message(sales, m, alerts, plan)
-    fx_key = f"{len(sales)}-{sales['date'].max()}"
+    fx_key = int(pd.util.hash_pandas_object(sales, index=False).sum())
     if fx_key not in _FX_CACHE:
         _FX_CACHE[fx_key] = D.fit(sales, LV)
     S._cache_key = key
@@ -170,7 +177,9 @@ def health(c) -> dict:
     return {"errors": [r.error for r in reps if r.error],
             "unmapped": sorted({x for r in reps for x in r.unmapped_codes}),
             "bad_dates": int(sum(r.bad_dates for r in reps)),
-            "unknown_cities": sorted({x for r in reps for x in r.unknown_cities})}
+            "unknown_cities": sorted({x for r in reps for x in r.unknown_cities}),
+            "bad_numbers": int(sum(r.bad_numbers for r in reps)),
+            "merged_rows": int(sum(r.merged_rows for r in reps))}
 
 
 def fetched_files(c) -> list[dict]:
@@ -179,6 +188,7 @@ def fetched_files(c) -> list[dict]:
         if r.file in S.fetched or r.file in S.uploaded:
             rows.append(clean({"file": r.file, "platform": r.platform or "?", "rows": r.rows,
                                "latest": r.latest, "ok": not r.error, "error": r.error,
+                               "notes": [] if r.error else r.notes(),
                                "source": "robot" if r.file in S.fetched else "upload"}))
     return rows
 

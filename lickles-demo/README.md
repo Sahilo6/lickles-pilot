@@ -6,7 +6,7 @@ A web app that shows the Lickles pilot on made-up data: a robot fetches yesterda
 
 1. `pip install -r requirements.txt && python -m playwright install chromium`
 2. `python generate_data.py` (writes `data/`; same files every run)
-3. `python test_logic.py` (18 checks, including the fetch robot against the mock portals and the web API)
+3. `python test_logic.py` (23 checks, including the fetch robot against the mock portals and the web API)
 4. `python server.py`, then open **http://localhost:8600**. It opens on **Today**.
 
 The server starts the mock portals by itself when the robot first runs. Nothing else needs starting.
@@ -53,7 +53,7 @@ The web app is meant to run on your laptop: the robot needs a local browser. For
 | `normalize.py` | One reader per portal, returns one clean table plus a data-health report |
 | `logic.py` | Alerts, morning message, 14-day demand estimate, production suggestion, Excel workbook |
 | `drivers.py` | What moves sales (search rank, discount, ads, festivals), unit economics, what-if, best moves |
-| `ask.py` | The six questions, each answered by a query (the query is shown) |
+| `ask.py` | The six questions, each answered by running the query shown under it (DuckDB, in memory) |
 | `mock_portal.py` | Five mock seller portals: login, OTP to a fake inbox, date picker, CSV download |
 | `fetcher.py` | The fetch robot (Playwright): logs in, reads the OTP, picks dates, downloads |
 | `runtime/` | Scratch space for the robot: downloaded files and the fake OTP inbox. Safe to delete while the app is stopped |

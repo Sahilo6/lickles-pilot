@@ -200,6 +200,110 @@ def test_ask_questions_answer():
         assert text and len(table) and sql, q
 
 
+def test_ask_queries_match_a_separate_calculation():
+    """The page says every number comes from the query. Check each query against pandas."""
+    plan = L.production_plan(AFTER, M)
+    last = AFTER["date"].max()
+    win = lambda days: AFTER[AFTER["date"] > last - pd.Timedelta(days=days)]
+    ask = lambda fn: fn(AFTER, M, LV, plan)[1]
+
+    t = ask(A.top_products).set_index("product")["units"]
+    assert t.to_dict() == win(7).groupby("product")["units"].sum().to_dict()
+
+    f = L.with_flags(win(30))
+    t = ask(A.stockout_cities).set_index("city")["days_out"]
+    assert t.to_dict() == f.groupby("city")["fully_out"].sum().astype(int).to_dict()
+
+    recent = win(14).groupby("platform")["units"].sum()
+    prior = AFTER[(AFTER["date"] <= last - pd.Timedelta(days=14)) & (AFTER["date"] > last - pd.Timedelta(days=28))]
+    growth = (100 * (recent / prior.groupby("platform")["units"].sum() - 1)).round(1)
+    t = ask(A.platform_growth).set_index("platform")["change %"]
+    assert t.to_dict() == growth.to_dict()
+    assert t.index.tolist() == (recent / prior.groupby("platform")["units"].sum()).sort_values(ascending=False).index.tolist()
+
+    f = L.with_flags(win(7)).merge(LV.ads, on=["date"] + L.SERIES)
+    wasted = f[f["fully_out"] & (f["ad_spend"] > 0)]["ad_spend"].sum()
+    assert abs(ask(A.ads_on_empty_shelf)["wasted"].sum() - wasted) < 1e-6
+
+    t = ask(A.what_to_make)
+    ref = plan[plan["suggestion"].str.startswith(("Make", "Do not"))]
+    assert t["product"].tolist() == ref["product"].tolist()
+
+    r = LV.ranks[LV.ranks["date"] <= last].dropna(subset=["rank"])
+    a = r[r["date"] > last - pd.Timedelta(days=7)].groupby(L.SERIES)["rank"].mean()
+    b = r[(r["date"] <= last - pd.Timedelta(days=7)) & (r["date"] > last - pd.Timedelta(days=14))].groupby(L.SERIES)["rank"].mean()
+    lost = (a - b).dropna().round(1).sort_values(ascending=False)
+    assert ask(A.rank_slipping)["places lost"].tolist() == lost.head(5).tolist()
+
+
+def _blinkit_file(rows: list[str], name="blinkit_test.csv"):
+    head = "date,item_id,item_name,city,qty_sold,mrp,gmv,inventory_at_end_of_day"
+    src = io.BytesIO(("\n".join([head] + rows) + "\n").encode())
+    src.name = name
+    return src
+
+
+def test_two_names_for_one_city_are_added_not_dropped():
+    code = M.sku_map["blinkit_id"].iloc[0]
+    sales, reps = N.read_many([_blinkit_file([
+        f"2026-12-18,{code},x,Mumbai,10,130,1300,50",
+        f"2026-12-18,{code},x,Thane,7,130,910,20",
+    ])], M.sku_map)
+    assert len(sales) == 1 and sales.iloc[0]["city"] == "Mumbai"
+    assert sales.iloc[0]["units"] == 17 and sales.iloc[0]["closing_stock"] == 70
+    assert reps[0].merged_rows == 1 and any("Thane into Mumbai" in n for n in reps[0].notes())
+
+
+def test_blank_or_comma_numbers_are_never_read_as_zero():
+    code = M.sku_map["blinkit_id"].iloc[0]
+    sales, reps = N.read_many([_blinkit_file([
+        f'2026-12-18,{code},x,Mumbai,10,130,"1,300.00","1,200"',
+        f"2026-12-18,{code},x,Bengaluru,5,130,650,",
+    ])], M.sku_map)
+    assert sales["city"].tolist() == ["Mumbai"], sales
+    assert sales.iloc[0]["closing_stock"] == 1200 and sales.iloc[0]["sales_value"] == 1300
+    assert reps[0].bad_numbers == 1 and "blank or not a number" in reps[0].notes()[0]
+
+
+def test_unshippable_batch_does_not_delay_the_next_one():
+    code = "LK-RC-TRUF"
+    today = L.as_of(AFTER)
+    rate = L.daily_rate(AFTER).groupby("internal_code")["rate"].sum()[code]
+    shelf = L.latest_stock(AFTER).groupby("internal_code")["closing_stock"].sum()[code]
+    sellable = 30  # the good batch has 30 days before the cut-off
+    good_qty = int(rate * sellable - shelf) - 10  # sells in time, if nothing unshippable stands in front
+    assert good_qty > 0
+    wh = pd.DataFrame({
+        "internal_code": [code, code], "batch_id": ["OLD", "GOOD"],
+        "mfg_date": [today - pd.Timedelta(days=150)] * 2,
+        "expiry_date": [today + pd.Timedelta(days=L.MIN_SHELF_DAYS - 5),
+                        today + pd.Timedelta(days=L.MIN_SHELF_DAYS + sellable)],
+        "qty": [600, good_qty]})
+    a = L.expiry_alerts(AFTER, L.Masters(M.sku_map, wh, M.pos, M.params))
+    flagged = a["what is wrong"].str.extract(r"Batch (\w+)")[0].tolist()
+    assert flagged == ["OLD"], a["what is wrong"].tolist()
+
+
+def test_resent_file_with_the_same_name_is_read_again():
+    from fastapi.testclient import TestClient
+
+    import server
+
+    c = TestClient(server.app)
+    c.post("/api/reset")
+    f = sorted((DATA / "day_91").glob("blinkit*.csv"))[0]
+    text = f.read_text(encoding="utf-8")
+    c.post(f"/api/upload?name={f.name}", content=text.encode())
+    units1 = c.get("/api/state").json()["kpis"]["units"]
+    lines = text.splitlines()
+    cells = lines[1].split(",")
+    cells[4] = str(int(cells[4]) + 100)  # qty_sold on the first row, corrected
+    c.post(f"/api/upload?name={f.name}", content="\n".join([lines[0], ",".join(cells)] + lines[2:]).encode())
+    units2 = c.get("/api/state").json()["kpis"]["units"]
+    c.post("/api/reset")
+    assert units2 == units1 + 100, (units1, units2)
+
+
 def test_fetch_robot_end_to_end():  # real Playwright browser against the mock portals
     import tempfile
     import urllib.request

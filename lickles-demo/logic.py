@@ -191,10 +191,12 @@ def expiry_alerts(sales: pd.DataFrame, m: Masters) -> pd.DataFrame:
             days_left = (b.expiry_date - today).days
             sellable_days = max(days_left - MIN_SHELF_DAYS, 0)
             unsold = min(b.qty, max(ahead + b.qty - r * sellable_days, 0))
-            ahead += b.qty
+            weeks = (ahead + b.qty) / r / 7
+            # Only the units that do ship stand in front of later batches. Units past the
+            # cut-off can't go to the platforms, so they must not delay the next batch.
+            ahead += b.qty - unsold
             if unsold <= 0:
                 continue
-            weeks = (ahead) / r / 7
             if days_left <= MIN_SHELF_DAYS:
                 what = (f"Batch {b.batch_id}, {b.qty:,} units, {days_left} days of shelf life left: "
                         f"under the {MIN_SHELF_DAYS}-day minimum platforms accept (setting)")

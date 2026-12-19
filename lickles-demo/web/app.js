@@ -177,7 +177,7 @@ function renderState() {
   const leak = s.alerts.reduce((t, a) => t + a.at_risk, 0);
   if (todayOn() || lastLeak === null) countTo($("#leak-num"), lastLeak, leak);
   else pendingToday = { from: pendingToday && pendingToday.from !== null ? pendingToday.from : lastLeak, to: leak };
-  $("#leak-lbl").textContent = `at risk today, in ${s.alerts.length} alert${s.alerts.length === 1 ? "" : "s"}`;
+  $("#leak-lbl").textContent = `at risk today at MRP, in ${s.alerts.length} alert${s.alerts.length === 1 ? "" : "s"}`;
   const delta = $("#leak-delta");
   if (lastLeak !== null && changeReason) {
     const d = leak - lastLeak;
@@ -318,7 +318,9 @@ function renderFetchSide() {
   const files = s.files;
   $("#files-panel").hidden = !files.length;
   $("#files-table").innerHTML = `<thead><tr><th>File</th><th>Platform</th><th class="num">Rows</th><th>Latest</th><th>Check</th></tr></thead><tbody>` +
-    files.map((f) => `<tr><td>${esc(f.file)}</td><td>${esc(f.platform)}</td><td class="num">${num(f.rows)}</td><td>${f.latest ? dShort(f.latest) : ""}</td><td>${f.ok ? `<span class="pill p-grn">${icon("check")} OK</span>` : `<span class="pill p-red">Rejected</span><div class="muted" style="font-size:13.5px;margin-top:4px">${esc(f.error)}</div>`}</td></tr>`).join("") + "</tbody>";
+    files.map((f) => `<tr><td>${esc(f.file)}</td><td>${esc(f.platform)}</td><td class="num">${num(f.rows)}</td><td>${f.latest ? dShort(f.latest) : ""}</td><td>${!f.ok ? `<span class="pill p-red">Rejected</span><div class="muted" style="font-size:13.5px;margin-top:4px">${esc(f.error)}</div>`
+      : (f.notes || []).length ? `<span class="pill p-amb">${icon("check")} OK, see notes</span>${f.notes.map((n) => `<div class="muted" style="font-size:13.5px;margin-top:4px">${esc(n)}</div>`).join("")}`
+      : `<span class="pill p-grn">${icon("check")} OK</span>`}</td></tr>`).join("") + "</tbody>";
   $("#fetch-log").innerHTML = s.fetch_log.length ? s.fetch_log.map((r) => `${esc(r.time)}: ${esc(r.dates)}, ${r.ok} of ${r.of} portals OK`).join("<br>") : "No runs yet.";
   $("#f-broken").checked = s.broken;
   const next = new Date(d8(s.data_to).getTime() + 86400000);
