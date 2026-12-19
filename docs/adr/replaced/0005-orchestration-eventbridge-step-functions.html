@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADR-0005. Orchestration for the automated morning run</title>
+<link rel="stylesheet" href="../adr.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#56655E"/></marker>
+  <marker id="arr-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2F7D5B"/></marker>
+  <marker id="arr-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E0482B"/></marker>
+</defs></svg>
+<main>
+  <div class="crumb"><a href="../index_adr.html">Lickles pilot · Architecture decisions</a></div>
+  <h1><span class="num">0005</span> The automated morning run: EventBridge + AWS Step Functions</h1>
+  <div class="meta"><span class="chip mixed">Replaced by <a href="../0001-automating-data-ingestion.html">0001-automating-data-ingestion</a></span><span>Kept for history. Before: proposed, from Month 1 step 2 · 19 Dec 2026</span></div>
+  <div class="oneline">EventBridge Scheduler starts the run at <b>07:00 IST</b>. Step Functions fetches the <b>five portals in parallel</b>,
+    waits for login codes, retries or skips a failed portal, then runs the checks and calculations and updates the Sheet. Each step is a Lambda.</div>
+
+  <h2>The problem</h2>
+  <div class="probs">
+    <div class="prob"><b>Five portals.</b> One failure must not stop the other four.</div>
+    <div class="prob"><b>Slow portals.</b> They time out or load slowly.</div>
+    <div class="prob"><b>OTP on login.</b> The run must wait for the code.</div>
+    <div class="prob"><b>Changed layouts.</b> That file is rejected; the rest go through.</div>
+    <div class="prob"><b>10 am deadline.</b> And someone must hear about any gap.</div>
+    <div class="prob"><b>Near zero cost.</b> The monthly fee pays for upkeep, not servers.</div>
+  </div>
+
+  <h2>What we chose: the run as a state machine</h2>
+  <div class="card">
+    <svg class="dia" viewBox="0 0 1000 470" role="img" aria-label="Step Functions flow for the morning run">
+      <!-- start -->
+      <rect class="box-dark" x="20" y="195" width="150" height="80" rx="10"/>
+      <text class="t tw c" x="95" y="222">EventBridge</text>
+      <text class="t tw c" x="95" y="241">Scheduler</text>
+      <text class="ts tw2 c" x="95" y="262">07:00 IST, Mumbai</text>
+      <path class="edge" d="M170 235 L208 235 L208 102 L238 102"/>
+
+      <!-- map -->
+      <rect class="zone" x="195" y="30" width="560" height="410" rx="16"/>
+      <text class="tl" x="215" y="54">MAP STATE: 5 PORTALS IN PARALLEL · ONE CATCH EACH</text>
+
+      <!-- fetch, with stacked shadows for the parallel lanes -->
+      <rect class="box" x="252" y="62" width="200" height="64" rx="10"/>
+      <rect class="box" x="246" y="66" width="200" height="64" rx="10"/>
+      <rect class="box" x="240" y="70" width="200" height="64" rx="10"/>
+      <text class="t c" x="340" y="97">Fetch Lambda</text>
+      <text class="ts c" x="340" y="117">Playwright container</text>
+
+      <path class="edge" d="M340 134 L340 163"/>
+      <rect class="box-tur" x="240" y="165" width="200" height="64" rx="10"/>
+      <text class="t c" x="340" y="192">Wait for login code</text>
+      <text class="ts c" x="340" y="212">task token · 15 min timeout</text>
+
+      <path class="edge" d="M340 229 L340 258"/>
+      <rect class="box" x="240" y="260" width="200" height="64" rx="10"/>
+      <text class="t c" x="340" y="287">File to S3, then check</text>
+      <text class="ts c" x="340" y="307">columns · codes · dates</text>
+
+      <path class="edge" d="M340 324 L340 348"/>
+      <polygon points="340,350 395,380 340,410 285,380" class="box-leaf"/>
+      <text class="t c" x="340" y="385">ok?</text>
+
+      <!-- side notes -->
+      <text class="tl" x="588" y="92">RETRY WITH BACKOFF</text>
+      <text class="ts" x="588" y="110">for a slow or flaky portal</text>
+      <text class="tl" x="588" y="186">WHO SENDS THE CODE</text>
+      <text class="ts" x="588" y="204">the robot reads a shared</text>
+      <text class="ts" x="588" y="220">inbox, or a person</text>
+      <text class="ts" x="588" y="236">replies on WhatsApp</text>
+
+      <!-- catch line -->
+      <path class="edge-bad" d="M440 102 L570 102 L570 343" style="marker-end:none"/>
+      <path class="edge-bad" d="M440 197 L570 197"  style="marker-end:none"/>
+      <path class="edge-bad" d="M570 300 L570 343"/>
+      <text class="tr" x="478" y="94">Catch</text>
+      <text class="tr" x="478" y="189">timeout</text>
+      <path class="edge-bad" d="M395 380 L478 380"/>
+      <text class="tr" x="408" y="372">no</text>
+      <rect class="box-chili" x="480" y="345" width="220" height="62" rx="10"/>
+      <text class="t c" x="590" y="370">Mark: download by hand</text>
+      <text class="ts c" x="590" y="391">rejected, or failed after retries</text>
+
+      <!-- ok path -->
+      <path class="edge-ok" d="M340 410 L340 428 L885 428 L885 272"/>
+      <text class="tl" x="350" y="422">yes</text>
+      <path class="edge-bad" d="M700 376 L770 376 L770 240 L788 240"/>
+
+      <!-- combine and output -->
+      <rect class="box-leaf" x="790" y="200" width="190" height="70" rx="10"/>
+      <text class="t c" x="885" y="226">Combine + compute</text>
+      <text class="ts c" x="885" y="247">Lambda: the demo's checks</text>
+      <text class="ts c" x="885" y="262">and maths</text>
+      <path class="edge-ok" d="M885 200 L885 142"/>
+      <rect class="box-tur" x="790" y="60" width="190" height="80" rx="10"/>
+      <text class="t c" x="885" y="88">Google Sheet</text>
+      <text class="t c" x="885" y="107">+ morning message</text>
+      <text class="ts c" x="885" y="128">by 10 am, gaps named</text>
+    </svg>
+    <div class="caption">One lane is drawn; the stacked boxes mean five lanes run at once. A failed portal goes to "download by hand" and the run still finishes.</div>
+  </div>
+
+  <h2>Each need, and the feature that meets it</h2>
+  <div class="card">
+    <table class="map">
+      <tr><th>Need</th><th>Step Functions feature</th></tr>
+      <tr><td>Daily start</td><td>EventBridge Scheduler, ap-south-1 (Mumbai)</td></tr>
+      <tr><td>Five portals at once, failures kept apart</td><td>Map state with a Catch per portal</td></tr>
+      <tr><td>Slow or flaky portals</td><td>Retry with backoff per portal</td></tr>
+      <tr><td>Wait for the OTP</td><td>Wait for callback (<code>waitForTaskToken</code>) with a timeout</td></tr>
+      <tr><td>Changed layout</td><td>Choice state on the file check result</td></tr>
+      <tr><td>Same logic as the demo</td><td>Lambdas running the demo's file checks and calculations</td></tr>
+    </table>
+  </div>
+
+  <h2>What it costs: inside the AWS free tiers</h2>
+  <div class="card">
+    <div class="bars">
+      <div class="bar-row"><div><b>State transitions a month</b><br><span class="caption">about 30 a run, one run a day</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:22.5%;background:var(--leaf-700)">≈ 900</div>
+          <span style="position:absolute;right:10px;top:7px;font-weight:700;color:var(--muted)">4,000 free</span></div></div>
+    </div>
+    <div class="grid">
+      <div class="tile yes"><b>Fetches</b>Five headless fetches a day sit inside Lambda's free tier.</div>
+      <div class="tile yes"><b>Logins</b>Parameter Store SecureString (free), not Secrets Manager.</div>
+      <div class="tile yes"><b>Expected running cost</b>Close to zero.</div>
+    </div>
+  </div>
+
+  <h2>Options we did not take</h2>
+  <div class="grid">
+    <div class="tile no"><b>Cron on an always-on server</b>Pays for a server all day for a few minutes of work. Retries, parallel portals and OTP waits all hand-written.</div>
+    <div class="tile info"><b>Google Apps Script triggers</b>Fine for Month 1 step 1 (reading emailed reports). Cannot run a headless browser; runs capped at 6 minutes.</div>
+    <div class="tile info"><b>Google Cloud Workflows + Cloud Run</b>Same pattern inside Google. A fair choice if the client wants one bill. AWS matches the builder's skills.</div>
+    <div class="tile no"><b>n8n or Prefect</b>Need an always-on host or a paid cloud plan.</div>
+    <div class="tile no"><b>GitHub Actions cron</b>Best-effort timing; not meant for a client's production runs.</div>
+  </div>
+
+  <h2>What follows</h2>
+  <ul class="follows">
+    <li>An AWS account in the client's name, with billing and access the client controls. Sahil gets a role, not root.</li>
+    <li>The pilot stays on the Google Sheet (ADR-0002). This run only feeds it.</li>
+    <li>Each portal can be switched on alone: one portal at a time (ADR-0001).</li>
+    <li>Portals may flag logins from AWS addresses or ask for an OTP every time. We test one portal before promising "no downloading".</li>
+    <li>The fetch Lambda needs a container with Chromium and about 2 GB of memory, and must finish well inside Lambda's 15-minute limit.</li>
+  </ul>
+
+  <nav class="pager"><a href="../0004-money-at-risk-valued-at-mrp.html">← 0004 ₹ valued at MRP</a><a href="../index_adr.html">Overview →</a></nav>
+</main>
+</body>
+</html>

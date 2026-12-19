@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADR-0001. Automating data ingestion</title>
+<link rel="stylesheet" href="adr.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#56655E"/></marker>
+  <marker id="arr-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2F7D5B"/></marker>
+  <marker id="arr-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E0482B"/></marker>
+</defs></svg>
+<main>
+  <div class="crumb"><a href="index_adr.html">Lickles pilot · Architecture decisions</a></div>
+  <h1><span class="num">0001</span> Automating data ingestion</h1>
+  <div class="meta"><span class="chip proposed">Proposed</span><span class="chip accepted">Pilot on AWS: decided</span><span>The product target</span><span>19 Dec 2026</span></div>
+  <div class="oneline">Every morning at <b>07:00 IST</b> AWS collects yesterday's report from each portal, checks it and saves it. <b>Nobody downloads anything.</b>
+    If one portal fails, the others go through and a person gets an email with a link to upload that one file. Cost: <b>about ₹800 a month</b>, before tax.</div>
+
+  <!-- 1 -->
+  <h2>1 · The problem: the same loop, five times, every morning</h2>
+  <div class="card">
+    <svg class="dia" viewBox="0 0 1000 325" role="img" aria-label="Today one person logs in to five portals, waits for a code, picks the date, downloads and pastes into the tracker, once per portal, every day">
+      <text class="tl" x="20" y="26">FIVE SELLER PORTALS</text>
+      <rect class="box" x="20" y="38" width="160" height="38" rx="8"/><text class="t c" x="100" y="62">Blinkit</text>
+      <rect class="box" x="20" y="86" width="160" height="38" rx="8"/><text class="t c" x="100" y="110">Swiggy Instamart</text>
+      <rect class="box" x="20" y="134" width="160" height="38" rx="8"/><text class="t c" x="100" y="158">Zepto</text>
+      <rect class="box" x="20" y="182" width="160" height="38" rx="8"/><text class="t c" x="100" y="206">Flipkart Minutes</text>
+      <rect class="box" x="20" y="230" width="160" height="38" rx="8"/><text class="t c" x="100" y="254">BB Now</text>
+      <path class="edge" d="M180 57 C212 57 212 153 238 153"/>
+      <path class="edge" d="M180 105 C212 105 212 153 238 153"/>
+      <path class="edge" d="M180 153 L238 153"/>
+      <path class="edge" d="M180 201 C212 201 212 153 238 153"/>
+      <path class="edge" d="M180 249 C212 249 212 153 238 153"/>
+
+      <text class="tl" x="240" y="26">ONE PERSON, BY HAND</text>
+      <rect class="box-chili" x="240" y="118" width="96" height="70" rx="10"/><text class="t c" x="288" y="158">Log in</text>
+      <path class="edge" d="M336 153 L358 153"/>
+      <rect class="box-chili" x="360" y="118" width="96" height="70" rx="10"/><text class="t c" x="408" y="149">Wait for</text><text class="t c" x="408" y="168">the code</text>
+      <path class="edge" d="M456 153 L478 153"/>
+      <rect class="box-chili" x="480" y="118" width="96" height="70" rx="10"/><text class="t c" x="528" y="149">Pick the</text><text class="t c" x="528" y="168">date</text>
+      <path class="edge" d="M576 153 L598 153"/>
+      <rect class="box-chili" x="600" y="118" width="96" height="70" rx="10"/><text class="t c" x="648" y="158">Download</text>
+      <path class="edge" d="M696 153 L718 153"/>
+      <rect class="box-chili" x="720" y="118" width="96" height="70" rx="10"/><text class="t c" x="768" y="158">Paste</text>
+      <path class="edge" d="M816 153 L848 153"/>
+      <rect class="box-dark" x="850" y="108" width="130" height="90" rx="10"/><text class="t tw c" x="915" y="148">Master</text><text class="t tw c" x="915" y="167">tracker</text>
+
+      <path class="edge-bad" d="M768 118 L768 70 L288 70 L288 116"/>
+      <text class="tr c" x="528" y="60">again for the next portal: 5 rounds a day</text>
+
+      <rect class="box-tur" x="360" y="232" width="336" height="66" rx="10"/>
+      <text class="t c" x="528" y="260">Time this takes today: ask the client</text>
+      <text class="ts c" x="528" y="281">we will not guess the minutes</text>
+      <path class="edge-soft" d="M528 188 L528 230"/>
+    </svg>
+  </div>
+  <div class="probs" style="margin-top:12px">
+    <div class="prob"><b>Five of everything.</b> Each portal has its own login, its own code route and its own file layout.</div>
+    <div class="prob"><b>One bad file, false alerts.</b> A wrong or half-loaded file is worse than a late one.</div>
+    <div class="prob"><b>No trail.</b> If a number changes later, nobody can say which file changed it.</div>
+  </div>
+
+  <!-- 2 -->
+  <h2>2 · The design, end to end</h2>
+  <div class="card">
+    <svg class="dia" viewBox="0 0 1000 600" role="img" aria-label="EventBridge starts Step Functions, which runs one branch per platform. Good files are saved to the database and alerts run. A failed portal triggers an email, and a manual upload joins the same pipeline.">
+      <!-- start + gate -->
+      <rect class="box-dark" x="20" y="62" width="140" height="84" rx="10"/>
+      <text class="t tw c" x="90" y="90">EventBridge</text>
+      <text class="t tw c" x="90" y="109">Scheduler</text>
+      <text class="ts tw2 c" x="90" y="131">07:00 IST, a setting</text>
+      <path class="edge" d="M160 104 L188 104"/>
+      <rect class="box-tur" x="20" y="206" width="140" height="116" rx="10"/>
+      <text class="t c" x="90" y="231">Gate</text>
+      <text class="ts c" x="90" y="252">No robot on a real</text>
+      <text class="ts c" x="90" y="269">portal until the</text>
+      <text class="ts c" x="90" y="286">client's written OK</text>
+      <text class="ts c" x="90" y="303">+ a terms check</text>
+      <path class="edge-soft" d="M160 264 L188 264"/>
+
+      <!-- map zone -->
+      <rect class="zone" x="190" y="30" width="548" height="312" rx="16"/>
+      <text class="tl" x="208" y="52">STEP FUNCTIONS MAP: ONE BRANCH PER PLATFORM, ALL AT ONCE</text>
+
+      <!-- lane 1 -->
+      <text class="t" x="208" y="91">Blinkit</text>
+      <rect class="box" x="344" y="68" width="78" height="36" rx="8"/><text class="ts c" x="383" y="90">Get file</text>
+      <path class="edge" d="M422 86 L440 86"/>
+      <rect class="box" x="442" y="68" width="66" height="36" rx="8"/><text class="ts c" x="475" y="90">S3</text>
+      <path class="edge" d="M508 86 L526 86"/>
+      <rect class="box" x="528" y="68" width="70" height="36" rx="8"/><text class="ts c" x="563" y="90">Check</text>
+      <path class="edge-ok" d="M598 86 L616 86"/>
+      <rect class="box-leaf" x="618" y="68" width="104" height="36" rx="8"/><text class="ts c" x="670" y="90">Save by hash</text>
+      <!-- lane 2 -->
+      <text class="t" x="208" y="143">Swiggy Instamart</text>
+      <rect class="box" x="344" y="120" width="78" height="36" rx="8"/><text class="ts c" x="383" y="142">Get file</text>
+      <path class="edge" d="M422 138 L440 138"/>
+      <rect class="box" x="442" y="120" width="66" height="36" rx="8"/><text class="ts c" x="475" y="142">S3</text>
+      <path class="edge" d="M508 138 L526 138"/>
+      <rect class="box" x="528" y="120" width="70" height="36" rx="8"/><text class="ts c" x="563" y="142">Check</text>
+      <path class="edge-ok" d="M598 138 L616 138"/>
+      <rect class="box-leaf" x="618" y="120" width="104" height="36" rx="8"/><text class="ts c" x="670" y="142">Save by hash</text>
+      <!-- lane 3 -->
+      <text class="t" x="208" y="195">Flipkart Minutes</text>
+      <rect class="box" x="344" y="172" width="78" height="36" rx="8"/><text class="ts c" x="383" y="194">Get file</text>
+      <path class="edge" d="M422 190 L440 190"/>
+      <rect class="box" x="442" y="172" width="66" height="36" rx="8"/><text class="ts c" x="475" y="194">S3</text>
+      <path class="edge" d="M508 190 L526 190"/>
+      <rect class="box" x="528" y="172" width="70" height="36" rx="8"/><text class="ts c" x="563" y="194">Check</text>
+      <path class="edge-ok" d="M598 190 L616 190"/>
+      <rect class="box-leaf" x="618" y="172" width="104" height="36" rx="8"/><text class="ts c" x="670" y="194">Save by hash</text>
+      <!-- lane 4 -->
+      <text class="t" x="208" y="247">BB Now</text>
+      <rect class="box" x="344" y="224" width="78" height="36" rx="8"/><text class="ts c" x="383" y="246">Get file</text>
+      <path class="edge" d="M422 242 L440 242"/>
+      <rect class="box" x="442" y="224" width="66" height="36" rx="8"/><text class="ts c" x="475" y="246">S3</text>
+      <path class="edge" d="M508 242 L526 242"/>
+      <rect class="box" x="528" y="224" width="70" height="36" rx="8"/><text class="ts c" x="563" y="246">Check</text>
+      <path class="edge-ok" d="M598 242 L616 242"/>
+      <rect class="box-leaf" x="618" y="224" width="104" height="36" rx="8"/><text class="ts c" x="670" y="246">Save by hash</text>
+      <!-- lane 5: the failing one -->
+      <text class="t" x="208" y="299">Zepto</text>
+      <text class="tr" x="208" y="316">fails today (example)</text>
+      <rect class="box" x="344" y="276" width="78" height="36" rx="8"/><text class="ts c" x="383" y="298">Get file</text>
+      <path class="edge" d="M422 294 L440 294"/>
+      <rect class="box" x="442" y="276" width="66" height="36" rx="8"/><text class="ts c" x="475" y="298">S3</text>
+      <path class="edge" d="M508 294 L526 294"/>
+      <rect class="box-chili" x="528" y="276" width="70" height="36" rx="8"/><text class="tr c" x="563" y="298">Check ✕</text>
+      <path class="edge-bad" d="M598 294 L616 294"/>
+      <rect class="box-chili" x="618" y="276" width="104" height="36" rx="8"/><text class="tr c" x="670" y="298">Kept apart</text>
+
+      <!-- right column -->
+      <path class="edge-ok" d="M738 104 L776 104"/>
+      <rect class="box-leaf" x="778" y="62" width="202" height="84" rx="10"/>
+      <text class="t c" x="879" y="90">Database</text>
+      <text class="ts c" x="879" y="111">Aurora PostgreSQL</text>
+      <text class="ts c" x="879" y="129">only changed rows written</text>
+      <path class="edge-ok" d="M879 146 L879 176"/>
+      <rect class="box-leaf" x="778" y="178" width="202" height="66" rx="10"/>
+      <text class="t c" x="879" y="206">Calculations + alerts</text>
+      <text class="ts c" x="879" y="227">run on whatever arrived</text>
+      <path class="edge-ok" d="M879 244 L879 274"/>
+      <rect class="box-tur" x="778" y="276" width="202" height="84" rx="10"/>
+      <text class="t c" x="879" y="303">Morning message</text>
+      <text class="t c" x="879" y="322">+ web pages</text>
+      <text class="ts c" x="879" y="344">"Zepto missing today"</text>
+
+      <!-- failure email loop -->
+      <path class="edge-bad" d="M670 312 L670 376 L305 376 L305 408"/>
+      <rect class="box-chili" x="205" y="410" width="200" height="70" rx="10"/>
+      <text class="t c" x="305" y="437">Failure email</text>
+      <text class="ts c" x="305" y="459">which portal · why · link</text>
+      <path class="edge-bad" d="M205 445 L162 445"/>
+      <rect class="box" x="20" y="410" width="140" height="70" rx="10"/>
+      <text class="t c" x="90" y="437">Ops person</text>
+      <text class="ts c" x="90" y="459">downloads one file</text>
+      <path class="edge" d="M90 480 L90 547 L203 547"/>
+      <rect class="box" x="205" y="512" width="200" height="70" rx="10"/>
+      <text class="t c" x="305" y="539">Upload page</text>
+      <text class="ts c" x="305" y="561">login needed (Cognito)</text>
+      <path class="edge" d="M405 547 L618 547"/>
+      <text class="ts c" x="511" y="537">the late or hand-made file</text>
+      <rect class="box" x="620" y="512" width="180" height="70" rx="10"/>
+      <text class="t c" x="710" y="539">S3: file lands</text>
+      <text class="ts c" x="710" y="561">this starts the run</text>
+      <path class="edge-ok" d="M710 512 L710 344"/>
+      <text class="tl" x="722" y="430">SAME PIPELINE, SAME CHECKS</text>
+      <text class="ts" x="722" y="449">for that one platform and day</text>
+      <rect class="box" x="850" y="512" width="130" height="70" rx="10"/>
+      <text class="t c" x="915" y="539">Portal email</text>
+      <text class="ts c" x="915" y="561">report by SES</text>
+      <path class="edge" d="M850 547 L802 547"/>
+    </svg>
+    <div class="caption">Everything sits in one AWS account in the client's name, in the Mumbai region. Zepto is only an example of a portal that fails.</div>
+  </div>
+
+  <h2>Which route each portal uses</h2>
+  <div class="card">
+    <svg class="dia" viewBox="0 0 1000 352" role="img" aria-label="Four routes in order of preference for each of the five portals. The first two are not known yet, the robot is behind a gate, upload by hand always works.">
+      <text class="tl" x="210" y="24">TAKE THE FIRST ONE THAT WORKS</text>
+      <path class="edge-ok" d="M450 19 L975 19"/>
+      <rect class="box-leaf" x="210" y="38" width="182" height="58" rx="10"/><text class="t c" x="301" y="62">1 · API or SFTP</text><text class="ts c" x="301" y="82">the portal sends data</text>
+      <rect class="box-leaf" x="406" y="38" width="182" height="58" rx="10"/><text class="t c" x="497" y="62">2 · Emailed report</text><text class="ts c" x="497" y="82">the portal sends a file</text>
+      <rect class="box-tur" x="602" y="38" width="182" height="58" rx="10"/><text class="t c" x="693" y="62">3 · Browser robot</text><text class="ts c" x="693" y="82">logs in and downloads</text>
+      <rect class="box" x="798" y="38" width="182" height="58" rx="10"/><text class="t c" x="889" y="62">By hand</text><text class="ts c" x="889" y="82">upload page</text>
+
+      <text class="t" x="20" y="134">Blinkit</text>
+      <text class="t" x="20" y="182">Swiggy Instamart</text>
+      <text class="t" x="20" y="230">Zepto</text>
+      <text class="t" x="20" y="278">Flipkart Minutes</text>
+      <text class="t" x="20" y="326">BB Now</text>
+      <g>
+        <rect class="box" x="210" y="110" width="182" height="38" rx="8"/><text class="ts c" x="301" y="134">ask the portal</text>
+        <rect class="box" x="406" y="110" width="182" height="38" rx="8"/><text class="ts c" x="497" y="134">ask the portal</text>
+        <rect class="box-tur" x="602" y="110" width="182" height="38" rx="8"/><text class="ts c" x="693" y="134">gate closed</text>
+        <rect class="box-leaf" x="798" y="110" width="182" height="38" rx="8"/><text class="tl c" x="889" y="134">always works</text>
+        <rect class="box" x="210" y="158" width="182" height="38" rx="8"/><text class="ts c" x="301" y="182">ask the portal</text>
+        <rect class="box" x="406" y="158" width="182" height="38" rx="8"/><text class="ts c" x="497" y="182">ask the portal</text>
+        <rect class="box-tur" x="602" y="158" width="182" height="38" rx="8"/><text class="ts c" x="693" y="182">gate closed</text>
+        <rect class="box-leaf" x="798" y="158" width="182" height="38" rx="8"/><text class="tl c" x="889" y="182">always works</text>
+        <rect class="box" x="210" y="206" width="182" height="38" rx="8"/><text class="ts c" x="301" y="230">ask the portal</text>
+        <rect class="box" x="406" y="206" width="182" height="38" rx="8"/><text class="ts c" x="497" y="230">ask the portal</text>
+        <rect class="box-tur" x="602" y="206" width="182" height="38" rx="8"/><text class="ts c" x="693" y="230">gate closed</text>
+        <rect class="box-leaf" x="798" y="206" width="182" height="38" rx="8"/><text class="tl c" x="889" y="230">always works</text>
+        <rect class="box" x="210" y="254" width="182" height="38" rx="8"/><text class="ts c" x="301" y="278">ask the portal</text>
+        <rect class="box" x="406" y="254" width="182" height="38" rx="8"/><text class="ts c" x="497" y="278">ask the portal</text>
+        <rect class="box-tur" x="602" y="254" width="182" height="38" rx="8"/><text class="ts c" x="693" y="278">gate closed</text>
+        <rect class="box-leaf" x="798" y="254" width="182" height="38" rx="8"/><text class="tl c" x="889" y="278">always works</text>
+        <rect class="box" x="210" y="302" width="182" height="38" rx="8"/><text class="ts c" x="301" y="326">ask the portal</text>
+        <rect class="box" x="406" y="302" width="182" height="38" rx="8"/><text class="ts c" x="497" y="326">ask the portal</text>
+        <rect class="box-tur" x="602" y="302" width="182" height="38" rx="8"/><text class="ts c" x="693" y="326">gate closed</text>
+        <rect class="box-leaf" x="798" y="302" width="182" height="38" rx="8"/><text class="tl c" x="889" y="326">always works</text>
+      </g>
+    </svg>
+    <div class="caption">Nobody has confirmed routes 1 or 2 for any portal yet, so none is assumed. Each portal's route is a setting. Changing it does not touch the other four.
+      The gate opens one portal at a time.</div>
+  </div>
+
+  <!-- 3 -->
+  <h2>3 · One platform's run in detail</h2>
+  <div class="card">
+    <svg class="dia" viewBox="0 0 1000 625" role="img" aria-label="States of one platform run: choose the route, get the file with retries, store it, compare its hash, check it, save changed rows, or send the failure email">
+      <text class="tl" x="20" y="24">GET THE FILE</text>
+      <rect class="box-dark" x="20" y="92" width="120" height="66" rx="10"/>
+      <text class="t tw c" x="80" y="120">Start</text>
+      <text class="ts tw2 c" x="80" y="141">platform + day</text>
+      <path class="edge" d="M140 125 L176 125"/>
+      <rect class="box" x="178" y="92" width="130" height="66" rx="10"/>
+      <text class="t c" x="243" y="120">Which route?</text>
+      <text class="ts c" x="243" y="141">this portal's setting</text>
+      <path class="edge" d="M308 125 C335 125 335 60 358 60"/>
+      <path class="edge" d="M308 125 L358 125"/>
+      <path class="edge" d="M308 125 C335 125 335 200 358 200"/>
+
+      <rect class="box" x="360" y="38" width="200" height="44" rx="10"/><text class="t c" x="460" y="65">API or SFTP feed</text>
+      <path class="edge-ok" d="M560 60 L838 60"/>
+      <rect class="box" x="360" y="103" width="200" height="44" rx="10"/><text class="t c" x="460" y="130">Emailed report</text>
+      <path class="edge-ok" d="M560 125 L838 125"/>
+
+      <rect class="box-tur" x="360" y="168" width="130" height="64" rx="10"/><text class="t c" x="425" y="194">Gate open?</text><text class="ts c" x="425" y="215">OK + terms check</text>
+      <path class="edge-ok" d="M490 200 L528 200"/><text class="tl c" x="508" y="192">yes</text>
+      <rect class="box" x="530" y="168" width="110" height="64" rx="10"/><text class="t c" x="585" y="194">Robot</text><text class="ts c" x="585" y="215">logs in</text>
+      <path class="edge" d="M640 200 L668 200"/>
+      <rect class="box-tur" x="670" y="168" width="134" height="64" rx="10"/><text class="t c" x="737" y="194">Login code</text><text class="ts c" x="737" y="215">waits, 10 min limit</text>
+      <path class="edge-ok" d="M804 200 L838 200"/>
+
+      <rect class="box-dark" x="840" y="38" width="140" height="194" rx="10"/>
+      <text class="t tw c" x="910" y="124">File in S3</text>
+      <text class="ts tw2 c" x="910" y="146">original kept as is</text>
+      <circle cx="958" cy="60" r="12" fill="#F2B33D"/><text class="t c" x="958" y="65">A</text>
+
+      <!-- retry -->
+      <path class="edge-bad" d="M562 232 L562 270"/>
+      <path class="edge-soft" d="M608 272 L608 234"/>
+      <path class="edge-bad" d="M692 232 L692 290 L677 290"/>
+      <text class="tr" x="700" y="256">no code in time</text>
+      <text class="tr" x="520" y="255" text-anchor="end">fails</text>
+      <rect class="box" x="495" y="272" width="180" height="60" rx="10"/>
+      <text class="t c" x="585" y="298">Wait, try again</text>
+      <text class="ts c" x="585" y="319">3 more: 1, 5, 15 min</text>
+      <path class="edge-bad" d="M585 332 L585 398"/>
+      <text class="tr" x="594" y="370">out of tries</text>
+      <path class="edge-bad" d="M425 232 L425 398"/>
+      <text class="tr" x="416" y="320" text-anchor="end">gate closed</text>
+
+      <!-- right column down -->
+      <path class="edge" d="M910 232 L910 270"/>
+      <rect class="box" x="830" y="272" width="150" height="60" rx="10"/>
+      <text class="t c" x="905" y="298">File hash</text>
+      <text class="ts c" x="905" y="319">seen before?</text>
+      <path class="edge" d="M830 302 L802 302"/><text class="ts c" x="816" y="293">yes</text>
+      <rect class="box" x="710" y="276" width="90" height="52" rx="10"/><text class="t c" x="755" y="299">Skip</text><text class="ts c" x="755" y="317">and log it</text>
+      <path class="edge" d="M905 332 L905 398"/><text class="ts" x="914" y="370">no</text>
+
+      <rect class="box-dark" x="830" y="400" width="150" height="92" rx="10"/>
+      <text class="t tw c" x="905" y="424">Check the file</text>
+      <text class="ts tw2 c" x="905" y="445">all columns there?</text>
+      <text class="ts tw2 c" x="905" y="462">right dates?</text>
+      <text class="ts tw2 c" x="905" y="479">known products?</text>
+      <path class="edge-bad" d="M830 432 L802 432"/><text class="tr c" x="816" y="423">no</text>
+      <rect class="box-chili" x="690" y="400" width="110" height="64" rx="10"/><text class="t c" x="745" y="427">Kept apart</text><text class="ts c" x="745" y="448">never mixed in</text>
+      <path class="edge-bad" d="M690 432 L642 432"/>
+
+      <rect class="box-chili" x="360" y="400" width="280" height="64" rx="10"/>
+      <text class="t c" x="500" y="427">Failure email, straight away</text>
+      <text class="ts c" x="500" y="448">which portal, why, and the upload link</text>
+      <path class="edge-bad" d="M360 432 L302 432"/>
+      <rect class="box" x="20" y="400" width="280" height="64" rx="10"/>
+      <text class="t c" x="160" y="427">Marked "missing today"</text>
+      <text class="ts c" x="160" y="448">the other platforms carry on</text>
+
+      <path class="edge-ok" d="M905 492 L905 538"/><text class="tl" x="914" y="520">yes</text>
+      <rect class="box-leaf" x="800" y="540" width="180" height="64" rx="10"/><text class="t c" x="890" y="567">Save changed rows</text><text class="ts c" x="890" y="588">the row hash decides</text>
+      <path class="edge-ok" d="M800 572 L752 572"/>
+      <rect class="box-leaf" x="600" y="540" width="150" height="64" rx="10"/><text class="t c" x="675" y="567">Done</text><text class="ts c" x="675" y="588">this platform is in</text>
+
+      <path class="edge" d="M460 464 L460 538"/>
+      <rect class="box" x="360" y="540" width="200" height="64" rx="10"/><text class="t c" x="460" y="567">Person uploads it</text><text class="ts c" x="460" y="588">on the upload page</text>
+      <path class="edge" d="M360 572 L326 572"/>
+      <circle cx="312" cy="572" r="12" fill="#F2B33D"/><text class="t c" x="312" y="577">A</text>
+      <text class="ts" x="290" y="577" text-anchor="end">joins again at A, "File in S3"</text>
+    </svg>
+    <div class="caption">API, SFTP and email routes retry the same way. The waits (1, 5, then 15 minutes) and the number of tries are settings, one set per portal. A branch stops after 45 minutes, whatever happens.</div>
+  </div>
+
+  <div class="grid">
+    <div class="tile yes"><b>Code from an authenticator</b>The robot makes the code itself from a stored secret. No wait, no person. Best, if the portal offers it.</div>
+    <div class="tile yes"><b>Code to a shared inbox</b>The code is sent or forwarded to an address the system reads. The robot picks it up in seconds.</div>
+    <div class="tile warn"><b>Code to someone's phone</b>The system asks "ready?" on WhatsApp and the run pauses, free of charge, for up to 30 minutes. On "yes" the robot logs in and the person replies with the code. A code box on the upload page does the same without WhatsApp.</div>
+  </div>
+
+  <h2>The morning, minute by minute</h2>
+  <div class="card">
+    <svg class="dia" viewBox="0 0 1000 236" role="img" aria-label="Timeline: run starts at 07:00, good files are in by about 07:15, failure email by about 07:30, message by about 07:50, reminder at 10:00, later upload sends an update">
+      <path d="M40 92 L960 92" stroke="#CFDDD4" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="90" cy="92" r="9" fill="#17352B"/><text class="t c" x="90" y="68">07:00</text>
+      <text class="t c" x="90" y="126">Run starts</text><text class="ts c" x="90" y="146">five branches</text><text class="ts c" x="90" y="162">at once</text>
+      <circle cx="265" cy="92" r="9" fill="#2F7D5B"/><text class="t c" x="265" y="68">about 07:15</text>
+      <text class="t c" x="265" y="126">Good files are in</text><text class="ts c" x="265" y="146">checked and</text><text class="ts c" x="265" y="162">saved</text>
+      <circle cx="440" cy="92" r="9" fill="#E0482B"/><text class="t c" x="440" y="68">about 07:30</text>
+      <text class="t c" x="440" y="126">Tries run out</text><text class="ts c" x="440" y="146">failure email with</text><text class="ts c" x="440" y="162">the upload link</text>
+      <circle cx="610" cy="92" r="9" fill="#2F7D5B"/><text class="t c" x="610" y="68">07:50 latest</text>
+      <text class="t c" x="610" y="126">Message goes out</text><text class="ts c" x="610" y="146">never held back</text><text class="ts c" x="610" y="162">for one portal</text>
+      <circle cx="765" cy="92" r="9" fill="#F2B33D"/><text class="t c" x="765" y="68">10:00</text>
+      <text class="t c" x="765" y="126">Still missing?</text><text class="ts c" x="765" y="146">reminder to ops</text><text class="ts c" x="765" y="162">and the owner</text>
+      <circle cx="910" cy="92" r="9" fill="#2F7D5B"/><text class="t c" x="910" y="68">any time after</text>
+      <text class="t c" x="910" y="126">File uploaded</text><text class="ts c" x="910" y="146">numbers redone,</text><text class="ts c" x="910" y="162">short update sent</text>
+      <rect class="box-chili" x="40" y="186" width="920" height="38" rx="8"/>
+      <text class="t c" x="500" y="210">While Zepto is missing, its alerts are paused and labelled. A missing file is never shown as zero sales.</text>
+    </svg>
+    <div class="caption">Times after 07:00 are design targets from the retry settings, not measurements. A file for a past day takes the same path: pick the day on the upload page, and that day's numbers are redone.</div>
+  </div>
+
+  <!-- 4 -->
+  <h2>4 · The hash rule: nothing is counted twice</h2>
+  <div class="card">
+    <svg class="dia" viewBox="0 0 1000 478" role="img" aria-label="A file hash skips exact repeats. A row key and row hash mean a corrected file changes only the rows that differ.">
+      <text class="tl" x="20" y="24">STEP 1 · THE WHOLE FILE</text>
+      <rect class="box" x="20" y="38" width="190" height="62" rx="10"/><text class="t c" x="115" y="64">A file arrives</text><text class="ts c" x="115" y="85">schedule, email or upload</text>
+      <path class="edge" d="M210 69 L248 69"/>
+      <rect class="box-dark" x="250" y="38" width="220" height="62" rx="10"/><text class="t tw c" x="360" y="64">SHA-256 fingerprint</text><text class="ts tw2 c" x="360" y="85">same file, same fingerprint</text>
+      <path class="edge" d="M470 69 L628 69"/><text class="ts c" x="549" y="60">seen before</text>
+      <rect class="box" x="630" y="38" width="350" height="62" rx="10"/><text class="t c" x="805" y="64">Skip. Nothing changes.</text><text class="ts c" x="805" y="85">the repeat is logged</text>
+      <path class="edge-ok" d="M360 100 L360 142"/><text class="tl" x="370" y="126">new file: compare row by row</text>
+
+      <text class="tl" x="20" y="134">STEP 2 · EACH ROW</text>
+      <rect class="box" x="20" y="144" width="960" height="262" rx="12"/>
+      <text class="tl" x="40" y="170">ROW KEY: DAY + PRODUCT + PLATFORM + CITY</text>
+      <text class="tl c" x="500" y="170">SAVED</text>
+      <text class="tl c" x="610" y="170">RE-SENT</text>
+      <text class="tl" x="700" y="170">WHAT HAPPENS</text>
+      <path d="M20 182 L980 182" stroke="#E1E9E4" stroke-width="1.5"/>
+
+      <text class="t" x="40" y="212">18 Dec · Peri Peri · Zepto · Mumbai</text>
+      <text class="t c" x="500" y="212">40 sold</text><text class="t c" x="610" y="212">40 sold</text>
+      <rect class="box" x="700" y="190" width="262" height="36" rx="8"/><text class="ts c" x="831" y="212">same row hash: left alone</text>
+
+      <text class="t" x="40" y="268">18 Dec · Peri Peri · Zepto · Hyderabad</text>
+      <text class="t c" x="500" y="268">52 sold</text><text class="t c" x="610" y="268">58 sold</text>
+      <rect class="box-tur" x="700" y="246" width="262" height="36" rx="8"/><text class="t c" x="831" y="269">updated, logged 52 → 58</text>
+
+      <text class="t" x="40" y="324">18 Dec · Butter Garlic · Zepto · Hyderabad</text>
+      <text class="ts c" x="500" y="324">none</text><text class="t c" x="610" y="324">17 sold</text>
+      <rect class="box-leaf" x="700" y="302" width="262" height="36" rx="8"/><text class="t c" x="831" y="325">added, logged</text>
+
+      <text class="t" x="40" y="380">18 Dec · Wasabi · Zepto · Mumbai</text>
+      <text class="t c" x="500" y="380">9 sold</text><text class="ts c" x="610" y="380">not in file</text>
+      <rect class="box-chili" x="700" y="358" width="262" height="36" rx="8"/><text class="t c" x="831" y="381">kept, a person is asked</text>
+
+      <rect class="box-leaf" x="20" y="424" width="960" height="42" rx="10"/>
+      <text class="t c" x="500" y="450">Change log: which row, old value, new value, which file, who or what sent it, when</text>
+    </svg>
+    <div class="caption"><span class="sample">Sample rows</span> Products and numbers are made up. The row hash covers units, sales value and closing stock.
+      If a correction was itself wrong, the upload page has a "use this file anyway" tick to bring an earlier file back.</div>
+  </div>
+
+  <!-- 5 -->
+  <h2>5 · The database: Aurora PostgreSQL that sleeps when idle</h2>
+  <div class="card">
+    <table class="map">
+      <tr><th>Option</th><th>Daily row updates</th><th>Analytics</th><th>When idle</th><th>Product search later</th><th>About, a month</th></tr>
+      <tr style="background:var(--leaf-100)"><td><b>Aurora Serverless v2 PostgreSQL</b><br>min 0, max 2 units</td><td>Yes</td><td>Full SQL</td><td>Compute pauses to zero. Storage still billed</td><td><b>Yes, all three kinds, same database</b></td><td><b>$6.90</b></td></tr>
+      <tr><td><b>RDS PostgreSQL</b><br>db.t4g.micro, 20 GB</td><td>Yes</td><td>Full SQL</td><td>Pays all day, every day</td><td>Yes, same as Aurora</td><td>$17.95</td></tr>
+      <tr><td><b>Aurora DSQL</b></td><td>Yes, 3,000 rows per transaction</td><td>Most SQL; built for transactions</td><td>Zero compute</td><td><b>No.</b> PostgreSQL extensions are not supported</td><td>near $0, if it stays in the free 100,000 units. Not measured</td></tr>
+      <tr><td><b>DynamoDB</b></td><td>Yes</td><td>No joins or totals in the database</td><td>Zero compute</td><td>No fuzzy names</td><td>about $0.11 of writes, plus a second tool for analytics</td></tr>
+      <tr><td><b>S3 + Athena</b><br>Parquet or Iceberg</td><td>Iceberg only, and clumsy for small daily fixes</td><td>Full SQL</td><td>Zero compute</td><td>No search index</td><td>about $0.08 of queries</td></tr>
+    </table>
+    <div class="tile yes" style="margin-top:16px"><b>Why Aurora</b>DSQL, DynamoDB and Athena are cheaper, but each would mean a second system once product search arrives.
+      Aurora is the cheapest option that does all five jobs: daily updates, years of history, analytics, near-zero idle cost, and search later in the same database.</div>
+    <div class="tile warn" style="margin-top:10px"><b>The price of sleeping</b>The first query after a pause waits about 15 seconds, or 30 seconds and more after a day asleep. A 07:00 job does not mind.
+      People never wait, because the web pages read ready-made results. If something kept the database awake all month at its smallest running size it would cost about $66, so an alarm watches for that.</div>
+  </div>
+
+  <div class="card">
+    <svg class="dia" viewBox="0 0 1000 200" role="img" aria-label="Search path: fuzzy names, then word search, then search by meaning, all in the same database. OpenSearch only if that is ever outgrown.">
+      <text class="tl" x="20" y="24">SEARCH LATER, WITHOUT MOVING THE DATA</text>
+      <rect class="zone" x="20" y="38" width="735" height="142" rx="16"/>
+      <text class="tl" x="38" y="62">SAME AURORA DATABASE</text>
+      <rect class="box-leaf" x="38" y="76" width="210" height="86" rx="10"/><text class="t c" x="143" y="102">Misspelt names</text><text class="ts c" x="143" y="124">"peri pery makana"</text><text class="tl c" x="143" y="146">pg_trgm</text>
+      <path class="edge-ok" d="M248 119 L280 119"/>
+      <rect class="box-leaf" x="282" y="76" width="210" height="86" rx="10"/><text class="t c" x="387" y="102">Words in text</text><text class="ts c" x="387" y="124">"salted chips"</text><text class="tl c" x="387" y="146">full-text search, built in</text>
+      <path class="edge-ok" d="M492 119 L524 119"/>
+      <rect class="box-leaf" x="526" y="76" width="210" height="86" rx="10"/><text class="t c" x="631" y="102">Meaning</text><text class="ts c" x="631" y="124">"something spicy"</text><text class="tl c" x="631" y="146">pgvector</text>
+      <path class="edge-soft" d="M755 119 L788 119"/>
+      <rect class="box" x="790" y="76" width="190" height="86" rx="10"/><text class="t c" x="885" y="102">OpenSearch</text><text class="ts c" x="885" y="124">only if we outgrow</text><text class="ts c" x="885" y="142">all of this</text>
+    </svg>
+    <div class="caption">OpenSearch Serverless: the newer "NextGen" type has no minimum and drops to zero after 10 idle minutes. The "Classic" type has a minimum of about $361 a month ($180 in its dev and test setup).
+      Either way it is a second copy of the data to keep in step, so it is not in this design.</div>
+  </div>
+
+  <!-- 6 -->
+  <h2>6 · What it costs</h2>
+  <div class="grid">
+    <div class="tile info"><b style="font-size:26px">₹201 a month</b>idle, if no run ever happened ($2.18)</div>
+    <div class="tile info"><b style="font-size:26px">₹20 a run</b>one full morning, five portals ($0.21)</div>
+    <div class="tile yes"><b style="font-size:26px">₹793 a month</b>idle + 30 runs ($8.58)</div>
+  </div>
+  <div class="card">
+    <table class="map">
+      <tr><th>Idle, per month</th><th>Assumed size</th><th>Mumbai price</th><th>Cost</th></tr>
+      <tr><td><a href="https://aws.amazon.com/rds/aurora/pricing/">Aurora storage</a></td><td>10 GB, a high guess</td><td>$0.11 per GB</td><td>$1.10</td></tr>
+      <tr><td><a href="https://aws.amazon.com/cloudwatch/pricing/">CloudWatch alarms</a></td><td>5</td><td>$0.10 each</td><td>$0.50</td></tr>
+      <tr><td><a href="https://aws.amazon.com/secrets-manager/pricing/">Secrets Manager</a></td><td>1, the database login</td><td>$0.40 each</td><td>$0.40</td></tr>
+      <tr><td><a href="https://aws.amazon.com/ecr/pricing/">Robot image (ECR)</a></td><td>1.5 GB</td><td>$0.10 per GB</td><td>$0.15</td></tr>
+      <tr><td><a href="https://aws.amazon.com/s3/pricing/">Files kept in S3</a></td><td>1 GB</td><td>$0.025 per GB</td><td>$0.03</td></tr>
+      <tr><td>Scheduler, <a href="https://aws.amazon.com/cognito/pricing/">login</a>, <a href="https://aws.amazon.com/systems-manager/pricing/">portal secrets</a>, <a href="https://aws.amazon.com/cloudtrail/pricing/">audit trail</a>, <a href="https://aws.amazon.com/cloudfront/pricing/">web page</a></td><td>this small</td><td>free tiers that do not expire</td><td>$0</td></tr>
+      <tr><td><b>Idle total</b></td><td></td><td></td><td><b>$2.18 · ₹201</b></td></tr>
+    </table>
+    <table class="map" style="margin-top:22px">
+      <tr><th>One daily run</th><th>Assumed size</th><th>Mumbai price</th><th>Cost</th></tr>
+      <tr><td><a href="https://aws.amazon.com/rds/aurora/pricing/">Database awake</a></td><td>30 min at the full 2 units, a high guess</td><td>$0.18 per unit-hour</td><td>$0.180</td></tr>
+      <tr><td><a href="https://aws.amazon.com/lambda/pricing/">Robot (Lambda)</a></td><td>5 portals × 2 min × 2 GB</td><td>$0.0000166667 per GB-second</td><td>$0.020</td></tr>
+      <tr><td><a href="https://aws.amazon.com/cloudwatch/pricing/">Logs</a></td><td>10 MB</td><td>$0.67 per GB</td><td>$0.007</td></tr>
+      <tr><td><a href="https://aws.amazon.com/lambda/pricing/">Checks and calculations (Lambda)</a></td><td>160 GB-seconds</td><td>same as the robot</td><td>$0.003</td></tr>
+      <tr><td><a href="https://aws.amazon.com/step-functions/pricing/">Step Functions</a></td><td>70 steps</td><td>$0.0000285 per step</td><td>$0.002</td></tr>
+      <tr><td><a href="https://aws.amazon.com/ses/pricing/">Emails (SES)</a>, S3 and database requests</td><td>10 emails, 100 files, 300 calls</td><td>$0.16 per 1,000 emails; the rest is smaller</td><td>$0.002</td></tr>
+      <tr><td><b>Run total</b></td><td></td><td></td><td><b>$0.21 · ₹20</b></td></tr>
+    </table>
+    <div class="caption"><b>Prices checked 19 Dec 2026</b> on AWS's pricing pages (linked) and in AWS's public price list for Mumbai (ap-south-1). ₹92.35 to the dollar, the 18 Dec 2026 close reported by The Hindu.
+      Before tax. Sizes are assumptions until real files run. In the two tables only the $0 row uses a free tier; AWS's monthly free amounts for Lambda, Step Functions, alarms and logs would bring the bill nearer $7.</div>
+  </div>
+  <div class="grid">
+    <div class="tile info"><b>Optional: WhatsApp</b>Sent through AWS at $0.005 per message out and $0.001 in, plus Meta's own fee. Email costs less and needs no setup with Meta.</div>
+    <div class="tile info"><b>Optional: QuickSight dashboards</b>$24 a month for a person who builds charts, $3 for each person who views. The plain web page is included above.</div>
+  </div>
+
+  <!-- safety + monitoring -->
+  <h2>Who can touch it, and how we know it ran</h2>
+  <div class="card">
+    <svg class="dia" viewBox="0 0 1000 290" role="img" aria-label="Run history screen: a grid of days and platforms, showing which files arrived, arrived late by hand, or are missing">
+      <text class="tl" x="20" y="24">ONE SCREEN: THE RUN HISTORY (SAMPLE DATA)</text>
+      <g>
+        <text class="tl c" x="250" y="54">12 DEC</text><text class="tl c" x="350" y="54">13 DEC</text><text class="tl c" x="450" y="54">14 DEC</text><text class="tl c" x="550" y="54">15 DEC</text><text class="tl c" x="650" y="54">16 DEC</text><text class="tl c" x="750" y="54">17 DEC</text><text class="tl c" x="850" y="54">18 DEC</text>
+        <text class="t" x="20" y="87">Blinkit</text><text class="t" x="20" y="125">Swiggy Instamart</text><text class="t" x="20" y="163">Zepto</text><text class="t" x="20" y="201">Flipkart Minutes</text><text class="t" x="20" y="239">BB Now</text>
+      </g>
+      <g fill="#2F7D5B">
+        <rect x="206" y="68" width="88" height="28" rx="6"/><rect x="306" y="68" width="88" height="28" rx="6"/><rect x="406" y="68" width="88" height="28" rx="6"/><rect x="506" y="68" width="88" height="28" rx="6"/><rect x="606" y="68" width="88" height="28" rx="6"/><rect x="706" y="68" width="88" height="28" rx="6"/><rect x="806" y="68" width="88" height="28" rx="6"/>
+        <rect x="206" y="106" width="88" height="28" rx="6"/><rect x="306" y="106" width="88" height="28" rx="6"/><rect x="406" y="106" width="88" height="28" rx="6"/><rect x="506" y="106" width="88" height="28" rx="6"/><rect x="606" y="106" width="88" height="28" rx="6"/><rect x="706" y="106" width="88" height="28" rx="6"/><rect x="806" y="106" width="88" height="28" rx="6"/>
+        <rect x="206" y="144" width="88" height="28" rx="6"/><rect x="306" y="144" width="88" height="28" rx="6"/><rect x="506" y="144" width="88" height="28" rx="6"/><rect x="606" y="144" width="88" height="28" rx="6"/><rect x="706" y="144" width="88" height="28" rx="6"/>
+        <rect x="206" y="182" width="88" height="28" rx="6"/><rect x="306" y="182" width="88" height="28" rx="6"/><rect x="406" y="182" width="88" height="28" rx="6"/><rect x="506" y="182" width="88" height="28" rx="6"/><rect x="706" y="182" width="88" height="28" rx="6"/><rect x="806" y="182" width="88" height="28" rx="6"/>
+        <rect x="206" y="220" width="88" height="28" rx="6"/><rect x="306" y="220" width="88" height="28" rx="6"/><rect x="406" y="220" width="88" height="28" rx="6"/><rect x="506" y="220" width="88" height="28" rx="6"/><rect x="606" y="220" width="88" height="28" rx="6"/><rect x="706" y="220" width="88" height="28" rx="6"/><rect x="806" y="220" width="88" height="28" rx="6"/>
+      </g>
+      <rect class="box-tur" x="406" y="144" width="88" height="28" rx="6"/><text class="ts c" x="450" y="162">by hand</text>
+      <rect class="box-tur" x="606" y="182" width="88" height="28" rx="6"/><text class="ts c" x="650" y="200">by hand</text>
+      <rect class="box-chili" x="806" y="144" width="88" height="28" rx="6"/><text class="tr c" x="850" y="162">missing</text>
+      <rect x="206" y="262" width="16" height="16" rx="4" fill="#2F7D5B"/><text class="ts" x="230" y="275">arrived by itself</text>
+      <rect class="box-tur" x="360" y="262" width="16" height="16" rx="4"/><text class="ts" x="384" y="275">uploaded by a person</text>
+      <rect class="box-chili" x="540" y="262" width="16" height="16" rx="4"/><text class="ts" x="564" y="275">missing: click for the reason and the upload link</text>
+    </svg>
+  </div>
+  <div class="grid">
+    <div class="tile yes"><b>The client owns it</b>AWS account in the client's name, Mumbai region. The builder gets a role with two-step login, never ownership, and the client can remove it.</div>
+    <div class="tile yes"><b>Portal logins locked away</b>Encrypted in Parameter Store. Only that portal's robot can read its own login. Never in code, a sheet, an email or a chat.</div>
+    <div class="tile yes"><b>Everything is logged</b>Every run, upload and changed row, with who and when. CloudTrail records every change to the account's setup.</div>
+    <div class="tile warn"><b>Two alarms, both by email</b>One if a run fails. One if no run started by 07:15, because a job that never starts sends no error.</div>
+  </div>
+
+  <h2>What gets built, piece by piece</h2>
+  <div class="card">
+    <table class="map">
+      <tr><th>Need</th><th>AWS piece</th></tr>
+      <tr><td>Start at 07:00 IST</td><td>EventBridge Scheduler, with the time as a setting</td></tr>
+      <tr><td>Five branches at once, failures kept apart</td><td>Step Functions Map. Each branch runs the same platform pipeline with its own settings, and catches its own errors</td></tr>
+      <tr><td>Get the file</td><td>Lambda. The robot is a container with a browser, about 2 GB of memory, and a 20-minute limit (Lambda allows 30)</td></tr>
+      <tr><td>Receive emailed reports and codes</td><td>SES receiving, on a subdomain of the client's domain, saved to S3</td></tr>
+      <tr><td>Wait for a person</td><td>Step Functions callback (<code>waitForTaskToken</code>) with a 30-minute limit</td></tr>
+      <tr><td>Keep originals and bad files</td><td>Private S3 bucket, one area for originals, one for files kept apart</td></tr>
+      <tr><td>Upload page, run history, overview</td><td>Web page on S3 and CloudFront, Cognito login, API Gateway</td></tr>
+      <tr><td>Upload starts the pipeline</td><td>S3 event through EventBridge to the same platform pipeline</td></tr>
+      <tr><td>Rows, history, change log</td><td>Aurora PostgreSQL Serverless v2, reached through the RDS Data API</td></tr>
+      <tr><td>Failure email, morning message</td><td>SES. WhatsApp through AWS End User Messaging, if wanted</td></tr>
+      <tr><td>Alarms and audit</td><td>CloudWatch and CloudTrail</td></tr>
+    </table>
+  </div>
+
+  <!-- 7 -->
+  <h2>7 · Options we did not take</h2>
+  <div class="grid">
+    <div class="tile no"><b>Cron on a server</b>Pays all day for minutes of work, and retries, waiting and alerts are all hand-written.</div>
+    <div class="tile no"><b>n8n</b>Needs an always-on host or a paid cloud plan outside the client's AWS account.</div>
+    <div class="tile no"><b>Prefect</b>Same: a server to keep running, or a paid cloud plan.</div>
+    <div class="tile no"><b>GitHub Actions</b>Scheduled runs can start late or be dropped when it is busy, and it is no place for portal logins.</div>
+    <div class="tile no"><b>Google Apps Script</b>Cannot run a browser, stops after 6 minutes, and is not on AWS.</div>
+    <div class="tile no"><b>Airflow (MWAA)</b>The smallest always-on setup is about $223 a month. The serverless version is cheaper but is still a lot of tool for one small daily job.</div>
+  </div>
+
+  <h2 id="pilot">How the pilot fits: it runs on AWS from day one</h2>
+  <div class="flow">
+    <div class="step now">
+      <div class="tag">Pilot · 2 weeks</div>
+      <h3>Upload page</h3>
+      <p>The team downloads as today and drops the files on the upload page.</p>
+      <p>Checks, hash rules, database, alerts and the morning message are the real ones.</p>
+      <div class="who"><b>Who logs in to the portals:</b> the client's team. The builder never gets a portal password.</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="step">
+      <div class="tag">Month 1 · step 1</div>
+      <h3>Emailed reports</h3>
+      <p>Every portal that can send a scheduled report sends it to the system.</p>
+      <p>Nobody downloads that one any more.</p>
+      <div class="who"><b>Who logs in:</b> nobody. The portal sends the file.</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="step">
+      <div class="tag">Month 1 · step 2</div>
+      <h3>Fetch robot</h3>
+      <p>For the portals left, one at a time, once that portal's gate is open.</p>
+      <p>The upload page stays as the fallback.</p>
+      <div class="who"><b>Who logs in:</b> the robot, with logins kept in Parameter Store.</div>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="tile yes"><b>Built once</b>Nothing is thrown away after the pilot. Each later step only changes how the file arrives.</div>
+    <div class="tile yes"><b>History from day one</b>The database, the checks and the change log start with the first file.</div>
+    <div class="tile warn"><b>Needed before day one</b>The AWS account in the client's name, a subdomain for email, and logins for the people who upload.</div>
+    <div class="tile info"><b>Where the team sees results</b>One plain results page and the morning message: combined daily view, alerts, weekly production suggestion.</div>
+  </div>
+  <div class="caption">Decided 19 Dec 2026. The daily download does not go away inside the two weeks. It ends portal by portal after that.</div>
+
+  <!-- 8 -->
+  <h2>8 · What follows, and what we need from the client</h2>
+  <div class="grid">
+    <div class="tile info"><b>1 · Answers about each portal</b>Can it send a scheduled report by email, or give API or SFTP access? Can 1DigitalStack or GobbleCube share an export?</div>
+    <div class="tile info"><b>2 · One real export per portal</b>Plus the product list with each portal's codes. The file checks are built from these.</div>
+    <div class="tile info"><b>3 · Written OK, per portal</b>Only for portals that end up on the robot, after a check of that portal's terms.</div>
+    <div class="tile info"><b>4 · A login for the robot</b>A separate portal user if the portal allows one, so it can be switched off alone.</div>
+    <div class="tile info"><b>5 · The code route</b>Where each portal sends its login code: authenticator, inbox or phone. And who answers at 07:00.</div>
+    <div class="tile info"><b>6 · An AWS account and an ops contact</b>The account in the client's name, a subdomain for email, and the person who gets the failure emails.</div>
+  </div>
+  <ul class="follows">
+    <li><b>Order of work:</b> upload page and checks first, then emailed reports, then the robot on one portal. Each step is useful alone.</li>
+    <li><b>Main risk:</b> a portal may block logins from a data centre or ask for a code every time. We test one portal before promising "no more downloading". Until then that portal uses the upload page.</li>
+    <li><b>Layouts will change.</b> The check catches it the same morning, the file is kept apart, and only that portal's reader needs a fix.</li>
+  </ul>
+
+  <nav class="pager"><a href="index_adr.html">← Overview</a><a href="0003-numbers-from-calculations-not-llm.html">0003 Numbers from code →</a></nav>
+  <p class="src">Replaces <a href="replaced/0001-how-data-comes-in.html">0001 How data comes in</a>,
+    <a href="replaced/0002-pilot-data-in-client-google-sheet.html">0002 Data in the client's Google Sheet</a> and <a href="replaced/0005-orchestration-eventbridge-step-functions.html">0005 The automated morning run</a>, all kept for history.
+    AWS features checked 19 Dec 2026 on AWS's own pages:
+    <a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html">Aurora auto-pause</a>,
+    <a href="https://aws.amazon.com/blogs/database/dsql-sql-dialect-how-amazon-aurora-dsql-differs-from-single-instance-postgresql/">DSQL and PostgreSQL extensions</a>,
+    <a href="https://docs.aws.amazon.com/aurora-dsql/latest/userguide/CHAP_quotas.html">DSQL limits</a>,
+    <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/serverless-scale-to-zero.html">OpenSearch scale to zero</a>,
+    <a href="https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html">Lambda limits</a>.
+    Other prices on this page:
+    <a href="https://aws.amazon.com/rds/postgresql/pricing/">RDS PostgreSQL</a>,
+    <a href="https://aws.amazon.com/rds/aurora/dsql/pricing/">DSQL</a>,
+    <a href="https://aws.amazon.com/dynamodb/pricing/on-demand/">DynamoDB</a>,
+    <a href="https://aws.amazon.com/athena/pricing/">Athena</a>,
+    <a href="https://aws.amazon.com/opensearch-service/pricing/">OpenSearch</a>,
+    <a href="https://aws.amazon.com/managed-workflows-for-apache-airflow/pricing/">MWAA</a>,
+    <a href="https://aws.amazon.com/quicksight/pricing/">QuickSight</a>,
+    <a href="https://aws.amazon.com/end-user-messaging/pricing/">End User Messaging</a>.</p>
+</main>
+</body>
+</html>

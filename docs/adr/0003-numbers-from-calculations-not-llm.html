@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADR-0003. Every number comes from a calculation, never from an LLM</title>
+<link rel="stylesheet" href="adr.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#56655E"/></marker>
+  <marker id="arr-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2F7D5B"/></marker>
+  <marker id="arr-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E0482B"/></marker>
+</defs></svg>
+<main>
+  <div class="crumb"><a href="index_adr.html">Lickles pilot · Architecture decisions</a></div>
+  <h1><span class="num">0003</span> Every number comes from a calculation, never from an LLM</h1>
+  <div class="meta"><span class="chip accepted">Accepted</span><span>19 Dec 2026</span></div>
+  <div class="oneline">Alerts, ₹ figures, demand and production suggestions are <b>computed by ordinary code</b>.
+    A language model, if one is added later, only turns a question into a query and <b>writes the sentence around the result</b>.</div>
+
+  <h2>The problem</h2>
+  <div class="probs">
+    <div class="prob"><b>Decisions cost money.</b> What to dispatch, what to produce, which PO to chase.</div>
+    <div class="prob"><b>Models are weak with numbers.</b> They round, add wrongly or invent a figure.</div>
+    <div class="prob"><b>One wrong stock number</b> sends a truck to the wrong city.</div>
+  </div>
+
+  <h2>What we chose: code makes the numbers, a model only makes the words</h2>
+  <div class="card">
+    <svg class="dia" viewBox="0 0 960 340" role="img" aria-label="Today: fixed questions answered by code. Later: a model writes the query and the sentence, code makes every number.">
+      <text class="tl" x="20" y="28">TODAY, IN THE DEMO · NO AI AT ALL</text>
+      <rect class="box" x="20" y="42" width="180" height="62" rx="10"/>
+      <text class="t c" x="110" y="68">One of six</text>
+      <text class="t c" x="110" y="88">fixed questions</text>
+      <path class="edge" d="M200 73 L248 73"/>
+      <rect class="box-dark" x="250" y="42" width="200" height="62" rx="10"/>
+      <text class="t tw c" x="350" y="68">Code computes</text>
+      <text class="t tw c" x="350" y="88">the numbers</text>
+      <path class="edge-ok" d="M450 73 L498 73"/>
+      <rect class="box-leaf" x="500" y="42" width="220" height="62" rx="10"/>
+      <text class="t c" x="610" y="68">Answer on screen</text>
+      <text class="ts c" x="610" y="88">with the calculation shown</text>
+
+      <rect x="760" y="42" width="18" height="18" rx="4" class="box-dark"/><text class="ts" x="786" y="56">numbers: always code</text>
+      <rect x="760" y="70" width="18" height="18" rx="4" class="box-tur"/><text class="ts" x="786" y="84">words only: a model, later</text>
+
+      <text class="tl" x="20" y="152">LATER PHASE, IF A MODEL IS ADDED</text>
+      <rect class="box" x="20" y="166" width="140" height="62" rx="10"/>
+      <text class="t c" x="90" y="192">Typed</text>
+      <text class="t c" x="90" y="212">question</text>
+      <path class="edge" d="M160 197 L193 197"/>
+      <rect class="box-tur" x="195" y="166" width="165" height="62" rx="10"/>
+      <text class="t c" x="277" y="192">Model writes</text>
+      <text class="ts c" x="277" y="212">the query</text>
+      <path class="edge" d="M360 197 L393 197"/>
+      <rect class="box-dark" x="395" y="166" width="165" height="62" rx="10"/>
+      <text class="t tw c" x="477" y="192">Query runs</text>
+      <text class="ts tw2 c" x="477" y="212">on the data: numbers</text>
+      <path class="edge" d="M560 197 L593 197"/>
+      <rect class="box-tur" x="595" y="166" width="175" height="62" rx="10"/>
+      <text class="t c" x="682" y="192">Model writes the</text>
+      <text class="ts c" x="682" y="212">sentence, numbers copied</text>
+      <path class="edge-ok" d="M770 197 L798 197"/>
+      <rect class="box-leaf" x="800" y="166" width="145" height="62" rx="10"/>
+      <text class="t c" x="872" y="192">Answer</text>
+      <text class="ts c" x="872" y="212">+ the query shown</text>
+      <text class="ts" x="395" y="248">Every number in the sentence must come from this result.</text>
+
+      <rect class="box-chili" x="20" y="272" width="925" height="50" rx="10"/>
+      <text class="t" x="40" y="302">✕  Never: a model reads the data and states a number itself.</text>
+      <text class="tr" x="510" y="302">It cannot be trusted, and nobody can check it.</text>
+    </svg>
+    <div class="caption">In the demo, typing a question shows the closest of the six fixed questions.</div>
+  </div>
+
+  <h2>Who does what</h2>
+  <div class="grid">
+    <div class="tile yes"><b>Code computes</b>Alerts · ₹ at risk · demand · the production suggestion. Each one can be traced and re-run.</div>
+    <div class="tile warn"><b>A model may, later</b>Turn a typed question into a query. Write the sentence around the result.</div>
+    <div class="tile no"><b>A model never</b>Reads the data and answers directly. Makes the forecast.</div>
+  </div>
+
+  <h2>Options we did not take</h2>
+  <div class="grid">
+    <div class="tile no"><b>Let a model read the data and answer</b>Its numbers cannot be trusted or checked.</div>
+    <div class="tile no"><b>A model forecast</b>Not reproducible, and no better than simple methods on 90 days of data.</div>
+  </div>
+
+  <h2>What follows</h2>
+  <ul class="follows">
+    <li>Every number can be traced to a line of code or a query, and re-run.</li>
+    <li>The page shows the same calculation, written as a query, under each answer, so anyone can check it.</li>
+    <li>Typed questions wait for a later phase.</li>
+  </ul>
+
+  <nav class="pager"><a href="0001-automating-data-ingestion.html">← 0001 Automating data ingestion</a><a href="0004-money-at-risk-valued-at-mrp.html">0004 ₹ valued at MRP →</a></nav>
+</main>
+</body>
+</html>

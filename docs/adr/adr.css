@@ -1,0 +1,111 @@
+/* Shared style for the ADR diagram pages. Colours from lickles-demo/DESIGN.md. */
+:root {
+  --leaf-900: #17352B; --leaf-800: #1F4537; --leaf-700: #2F7D5B; --leaf-600: #276B4E;
+  --leaf-200: #CFDDD4; --leaf-150: #DCE7E0; --leaf-100: #EEF3EF; --leaf-50: #F6F9F7;
+  --muted: #56655E; --line: #E1E9E4;
+  --chili: #E0482B; --chili-ink: #B5321A; --chili-50: #FBE6E1;
+  --turmeric: #F2B33D; --turmeric-ink: #7A5100; --turmeric-50: #FDF1D6;
+  --ok-ink: #1F5C41; --ok-50: #DCEBE2;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--leaf-50); color: var(--leaf-900);
+  font: 16px/1.45 Figtree, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-feature-settings: "tnum";
+}
+main { max-width: 1080px; margin: 0 auto; padding: 28px 24px 60px; }
+a { color: var(--leaf-700); }
+.crumb { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.crumb a { color: var(--muted); text-decoration: none; }
+h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; margin: 10px 0 12px; }
+h1 .num { color: var(--leaf-700); }
+h2 { font-size: 21px; font-weight: 800; letter-spacing: -0.01em; margin: 40px 0 12px; }
+.meta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 14px; color: var(--muted); }
+.chip { display: inline-block; padding: 3px 10px; border-radius: 7px; font-size: 13px; font-weight: 700; }
+.chip.accepted { background: var(--ok-50); color: var(--ok-ink); }
+.chip.proposed { background: var(--turmeric-50); color: var(--turmeric-ink); }
+.chip.mixed { background: var(--leaf-150); color: var(--leaf-800); }
+.oneline {
+  margin: 18px 0 0; padding: 16px 20px; background: var(--leaf-900); color: #fff;
+  border-radius: 12px; font-size: 18px; line-height: 1.45;
+}
+.oneline b { color: var(--turmeric); font-weight: 700; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-top: 14px; }
+.caption { font-size: 14px; color: var(--muted); margin-top: 10px; }
+.sample { font-size: 13px; font-weight: 700; color: var(--turmeric-ink); background: var(--turmeric-50); padding: 2px 8px; border-radius: 6px; }
+svg.dia { width: 100%; height: auto; display: block; font-family: inherit; }
+
+/* SVG parts */
+.box { fill: #fff; stroke: var(--leaf-200); stroke-width: 1.5; }
+.box-leaf { fill: var(--leaf-100); stroke: var(--leaf-700); stroke-width: 1.5; }
+.box-dark { fill: var(--leaf-900); stroke: none; }
+.box-chili { fill: var(--chili-50); stroke: var(--chili); stroke-width: 1.5; }
+.box-tur { fill: var(--turmeric-50); stroke: var(--turmeric); stroke-width: 1.5; }
+.zone { fill: none; stroke: var(--leaf-700); stroke-width: 1.5; stroke-dasharray: 7 5; }
+.t { font-size: 15px; font-weight: 700; fill: var(--leaf-900); }
+.ts { font-size: 12.5px; fill: var(--muted); }
+.tl { font-size: 12.5px; font-weight: 700; fill: var(--leaf-700); }
+.tr { font-size: 12.5px; font-weight: 700; fill: var(--chili-ink); }
+.tw { fill: #fff; }
+.tw2 { fill: var(--leaf-150); }
+.c { text-anchor: middle; }
+.edge { stroke: var(--muted); stroke-width: 1.6; fill: none; marker-end: url(#arr); }
+.edge-ok { stroke: var(--leaf-700); stroke-width: 1.8; fill: none; marker-end: url(#arr-ok); }
+.edge-bad { stroke: var(--chili); stroke-width: 1.6; fill: none; stroke-dasharray: 6 4; marker-end: url(#arr-bad); }
+.edge-soft { stroke: var(--muted); stroke-width: 1.4; fill: none; stroke-dasharray: 4 4; marker-end: url(#arr); }
+svg a:hover rect { filter: brightness(0.96); }
+
+/* Card-style flows in HTML */
+.flow { display: flex; gap: 0; align-items: stretch; }
+.flow > .step { flex: 1; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.flow > .arrow { flex: 0 0 34px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 22px; }
+.step .tag { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--leaf-700); }
+.step h3 { margin: 4px 0 8px; font-size: 18px; font-weight: 800; }
+.step p { margin: 6px 0; font-size: 15px; }
+.step .who { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--leaf-200); font-size: 14px; color: var(--muted); }
+.step.now { border: 2px solid var(--leaf-700); }
+.step.now .tag::after { content: " · now"; color: var(--chili-ink); }
+
+/* Grids of small cards */
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 12px; }
+.tile { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 15px; }
+.tile b { display: block; font-size: 15.5px; margin-bottom: 4px; }
+.tile.no { border-left: 4px solid var(--chili); }
+.tile.no b::before { content: "✕  "; color: var(--chili); }
+.tile.yes { border-left: 4px solid var(--leaf-700); }
+.tile.yes b::before { content: "✓  "; color: var(--leaf-700); }
+.tile.warn { border-left: 4px solid var(--turmeric); }
+.tile.info { border-left: 4px solid var(--leaf-200); }
+
+/* Problem chips */
+.probs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.prob { background: var(--chili-50); color: var(--leaf-900); border-radius: 10px; padding: 12px 14px; font-size: 15px; }
+.prob b { color: var(--chili-ink); }
+
+/* Bars */
+.bars { display: grid; gap: 12px; }
+.bar-row { display: grid; grid-template-columns: 210px 1fr; align-items: center; gap: 12px; font-size: 15px; }
+.bar-track { background: var(--leaf-100); border-radius: 6px; height: 34px; position: relative; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 6px; display: flex; align-items: center; padding-left: 10px; color: #fff; font-weight: 800; white-space: nowrap; }
+
+table.map { width: 100%; border-collapse: collapse; font-size: 15px; }
+table.map td, table.map th { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.map th { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13.5px; background: var(--leaf-100); padding: 1px 5px; border-radius: 4px; }
+
+ul.follows { margin: 8px 0 0; padding-left: 20px; }
+ul.follows li { margin: 6px 0; }
+
+nav.pager { display: flex; justify-content: space-between; margin-top: 44px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 700; }
+nav.pager a { text-decoration: none; }
+.src { font-size: 13px; color: var(--muted); margin-top: 10px; }
+
+@media (max-width: 760px) {
+  .flow { flex-direction: column; }
+  .flow > .arrow { transform: rotate(90deg); flex-basis: 28px; }
+  .bar-row { grid-template-columns: 1fr; }
+}
+@media print {
+  body { background: #fff; }
+  .card, .tile, .step { break-inside: avoid; }
+}

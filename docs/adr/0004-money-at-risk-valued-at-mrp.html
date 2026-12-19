@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADR-0004. Money at risk is valued at MRP for now</title>
+<link rel="stylesheet" href="adr.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#56655E"/></marker>
+</defs></svg>
+<main>
+  <div class="crumb"><a href="index_adr.html">Lickles pilot · Architecture decisions</a></div>
+  <h1><span class="num">0004</span> Money at risk is valued at MRP for now</h1>
+  <div class="meta"><span class="chip proposed">Proposed</span><span>19 Dec 2026</span></div>
+  <div class="oneline">Until the client gives real margins and prices, every ₹ figure is <b>valued at MRP and labelled "at MRP"</b>.
+    On real terms it switches to <b>what Lickles actually receives</b>.</div>
+
+  <h2>Why MRP overstates the loss</h2>
+  <div class="card">
+    <svg class="dia" viewBox="0 0 960 320" role="img" aria-label="From MRP, take off the discount and the platform margin to reach what Lickles receives">
+      <line x1="30" y1="260" x2="930" y2="260" stroke="#CFDDD4" stroke-width="1.5"/>
+      <!-- MRP -->
+      <rect class="box-dark" x="40" y="60" width="140" height="200" rx="6"/>
+      <text class="t tw c" x="110" y="160">MRP</text>
+      <text class="tl c" x="110" y="44">TODAY'S ₹ FIGURES</text>
+      <!-- discount -->
+      <line x1="180" y1="60" x2="220" y2="60" stroke="#56655E" stroke-dasharray="3 3"/>
+      <rect class="box-chili" x="220" y="60" width="140" height="30" rx="6"/>
+      <text class="ts c" x="290" y="80">discount</text>
+      <!-- selling price -->
+      <line x1="360" y1="90" x2="400" y2="90" stroke="#56655E" stroke-dasharray="3 3"/>
+      <rect class="box-leaf" x="400" y="90" width="140" height="170" rx="6"/>
+      <text class="t c" x="470" y="180">Selling</text>
+      <text class="t c" x="470" y="199">price</text>
+      <!-- platform margin -->
+      <line x1="540" y1="90" x2="580" y2="90" stroke="#56655E" stroke-dasharray="3 3"/>
+      <rect class="box-chili" x="580" y="90" width="140" height="45" rx="6"/>
+      <text class="ts c" x="650" y="111">platform margin</text>
+      <text class="ts c" x="650" y="127">22–28% in the sample</text>
+      <!-- receives -->
+      <line x1="720" y1="135" x2="760" y2="135" stroke="#56655E" stroke-dasharray="3 3"/>
+      <rect class="box-tur" x="760" y="135" width="160" height="125" rx="6"/>
+      <text class="t c" x="840" y="192">What Lickles</text>
+      <text class="t c" x="840" y="211">receives</text>
+      <text class="tl c" x="840" y="119">WITH REAL TERMS</text>
+
+      <text class="ts c" x="110" y="284">printed price</text>
+      <text class="ts c" x="290" y="284">minus</text>
+      <text class="ts c" x="470" y="284">what the shopper pays</text>
+      <text class="ts c" x="650" y="284">minus</text>
+      <text class="ts c" x="840" y="284">net per pack</text>
+      <text class="ts" x="30" y="312">Bar heights are illustrative, not to scale.</text>
+    </svg>
+  </div>
+
+  <h2>What that means for the headline <span class="sample">sample data</span></h2>
+  <div class="card">
+    <div class="bars">
+      <div class="bar-row"><div><b>At MRP</b> (shown today)</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--leaf-900)">₹3.62 lakh</div></div></div>
+      <div class="bar-row"><div><b>After platform margin</b></div>
+        <div class="bar-track"><div class="bar-fill" style="width:74%;background:var(--leaf-700)">≈ ₹2.67 lakh</div></div></div>
+    </div>
+    <div class="caption">Made-up data, with assumed margins of 22–28%. The order of the alerts barely changes, because the margins sit in a narrow band.
+      Saying "at MRP" up front protects trust.</div>
+  </div>
+
+  <h2>How each alert is valued today</h2>
+  <div class="card">
+    <table class="map">
+      <tr><th>Alert</th><th>₹ at risk today</th></tr>
+      <tr><td><b>Out of stock</b></td><td>normal daily sales × (days out + 14) × MRP</td></tr>
+      <tr><td><b>Low stock</b></td><td>sales the shelf would miss over 14 days × MRP</td></tr>
+      <tr><td><b>Near expiry</b></td><td>units that won't sell before the cut-off × MRP</td></tr>
+      <tr><td><b>PO at risk</b></td><td>PO quantity × MRP</td></tr>
+    </table>
+  </div>
+
+  <h2>Out of stock: lost so far vs at risk from today</h2>
+  <div class="card">
+    <svg class="dia" viewBox="0 0 960 190" role="img" aria-label="The out-of-stock figure covers days already lost and the next 14 days">
+      <text class="tl" x="30" y="26">TODAY: ONE FIGURE</text>
+      <text class="ts" x="180" y="26">normal daily sales × (days out + 14) × MRP</text>
+      <rect class="box-chili" x="30" y="44" width="300" height="56" rx="8"/>
+      <text class="t c" x="180" y="68">Days already out</text>
+      <text class="ts c" x="180" y="88">lost so far</text>
+      <rect class="box-tur" x="330" y="44" width="600" height="56" rx="8"/>
+      <text class="t c" x="630" y="68">Next 14 days</text>
+      <text class="ts c" x="630" y="88">at risk from today, if nobody acts</text>
+      <line x1="330" y1="34" x2="330" y2="112" stroke="#17352B" stroke-width="2.5"/>
+      <text class="t c" x="330" y="130">today</text>
+      <text class="tl" x="30" y="166">WITH REAL TERMS: TWO FIGURES</text>
+      <text class="ts" x="250" y="166">"lost so far" shown apart from "at risk from today", both at what Lickles receives.</text>
+    </svg>
+    <div class="caption">In the sample data, about ₹11k of the out-of-stock total is money already lost.</div>
+  </div>
+
+  <h2>Now vs later</h2>
+  <div class="flow">
+    <div class="step now"><div class="tag">Pilot</div><h3>Keep MRP</h3>
+      <p>Simple, the same for every platform, good enough to rank alerts.</p>
+      <p>Say "at MRP" next to the total, and in the call when asked.</p></div>
+    <div class="arrow">→</div>
+    <div class="step"><div class="tag">With real terms</div><h3>What Lickles receives</h3>
+      <p>Selling price after discount, minus the platform margin.</p>
+      <p>"Lost so far" shown apart from "at risk from today".</p></div>
+    <div class="arrow">→</div>
+    <div class="step"><div class="tag">Month 2</div><h3>Profit per pack</h3>
+      <p>Needs the cost to make a pack.</p>
+      <p>Margins, costs, batch sizes and lead times stay labelled as assumptions until the client gives real ones.</p></div>
+  </div>
+
+  <h2>If asked: "how does one alert reach that much?"</h2>
+  <div class="tile info" style="margin-top:10px">"Normal daily sales × days out plus the next 14 days, at MRP, if nobody acts.
+    On your data we'll show it after the platform's margin too."</div>
+
+  <nav class="pager"><a href="0003-numbers-from-calculations-not-llm.html">← 0003 Numbers from code</a><a href="index_adr.html">Overview →</a></nav>
+  <p class="src">All ₹ figures here are from made-up sample data.</p>
+</main>
+</body>
+</html>
