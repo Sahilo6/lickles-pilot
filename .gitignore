@@ -43,3 +43,14 @@ Thumbs.db
 .idea/
 *.swp
 *.log
+
+# Real client data and reports built from it: never in git
+lickles-ops/data/
+lickles-ops/runtime/
+for-client/Lickles_Formula_Check.*
+for-client/corrected-sheets/
+for-client/rolls calculator- small pack.xlsx
+
+# Blog tool: Google sign-in secrets and local previews
+lickles-blog/.secrets/
+lickles-blog/preview/
