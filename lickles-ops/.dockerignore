@@ -1,0 +1,10 @@
+# Client data, secrets and local state never go into the image
+data/
+runtime/
+.env
+.env.*
+.venv/
+__pycache__/
+*.pyc
+.git
+.DS_Store

@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lickles ops</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="top-row">
+    <a class="brand" href="#today">Lickles <span>ops</span></a>
+    <nav class="tabs" aria-label="Sections">
+      <a class="tab" href="#today" data-tab="today">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+        <span class="full">Today</span><span class="short">Today</span></a>
+      <a class="tab" href="#tracker" data-tab="tracker">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
+        <span class="full">Daily sales tracker</span><span class="short">Sales</span></a>
+      <a class="tab" href="#plan" data-tab="plan">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.5h6V4"/><path d="M9 11h6"/><path d="M9 15h4"/></svg>
+        <span class="full">Production plan</span><span class="short">Plan</span></a>
+      <a class="tab" href="#materials" data-tab="materials">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5"/><path d="M12 12v9"/></svg>
+        <span class="full">Raw material calculator</span><span class="short">Materials</span></a>
+      <a class="tab" href="#fetch" data-tab="fetch">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>
+        <span class="full">Portal fetch</span><span class="short">Fetch</span></a>
+      <a class="tab" href="#checks" data-tab="checks">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+        <span class="full">Sheet check</span><span class="short">Check</span></a>
+    </nav>
+    <div class="top-right">
+      <span class="chip-through" id="through-chip" title="Latest day of sales in the app"></span>
+    </div>
+  </div>
+  <form class="search" id="search-form" role="search" autocomplete="off">
+    <label class="sr-only" for="search-input">Ask for a calculation</label>
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="search-input" type="search" name="q" maxlength="300"
+           placeholder="Ask for a number, for example: raw material for 50,000 tandoori chicken chips">
+    <button class="btn leaf small" type="submit">Search</button>
+  </form>
+</header>
+
+<main id="main" tabindex="-1">
+  <section class="panel search-out" id="search-out" hidden aria-live="polite"></section>
+
+  <!-- ============ Today ============ -->
+  <section class="view" id="view-today" aria-labelledby="h-today">
+    <div class="page-title">
+      <h1 id="h-today">Today</h1>
+      <p>What needs a look, worked out from the latest sales and your three sheets. Each line opens the place to act on it.</p>
+    </div>
+    <div class="panel today-data" id="today-data"></div>
+    <div class="panel">
+      <div class="panel-head"><h2>Needs a look</h2><span class="sub" id="today-sub">Red first, then yellow.</span></div>
+      <ul class="today-list" id="today-list"><li class="loading">Working it out…</li></ul>
+    </div>
+    <details class="panel legend-panel" id="legend-today"></details>
+  </section>
+
+  <!-- ============ Portal fetch ============ -->
+  <section class="view" id="view-fetch" aria-labelledby="h-fetch">
+    <div class="page-title">
+      <h1 id="h-fetch">Portal fetch</h1>
+      <p>The robot logs in to each portal, downloads the reports and checks every file before it counts.</p>
+    </div>
+    <div id="fetch-banner" class="banner" hidden role="status"></div>
+    <div class="fetch-bar panel">
+      <div class="fetch-bar-text">
+        <strong id="fetch-headline">Sales data</strong>
+        <span class="muted" id="fetch-sub"></span>
+      </div>
+      <div class="fetch-bar-actions">
+        <button class="btn big leaf" id="fetch-now" type="button">Fetch now</button>
+      </div>
+    </div>
+
+    <div class="panel" id="fetch-log-panel" hidden>
+      <div class="panel-head"><h2>What the robot is doing</h2><span class="sub" id="fetch-log-sub"></span></div>
+      <div class="live-grid">
+        <div id="fetch-log" class="log" aria-live="polite"></div>
+        <figure class="robot-screen" id="robot-screen" hidden>
+          <div class="screen-bar"><span></span><span></span><span></span><b>The robot's own browser, on the server</b></div>
+          <figcaption id="robot-screen-cap"></figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div id="portal-note" class="note-box" hidden></div>
+    <div class="cards" id="portal-cards"></div>
+
+    <div class="panel" id="stock-panel" hidden>
+      <div class="panel-head"><h2>Blinkit stock on hand</h2><span class="sub" id="stock-sub"></span></div>
+      <div class="scroll" id="stock-table"></div>
+    </div>
+    <div class="panel" id="po-panel" hidden>
+      <div class="panel-head"><h2>Open Blinkit POs</h2><span class="sub" id="po-sub"></span></div>
+      <div class="scroll" id="po-table"></div>
+    </div>
+
+    <div class="two-even">
+      <div class="panel">
+        <div class="panel-head"><h2>Upload a file instead</h2><span class="sub">The fallback when the robot cannot reach a portal.</span></div>
+        <label class="drop" id="drop" for="file-input">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <span><strong>Drop a Blinkit sales, Stock on Hand or PO file here</strong> or choose a file (CSV or Excel).</span>
+          <input id="file-input" type="file" accept=".csv,.xlsx,.xls" class="sr-only">
+        </label>
+        <div id="upload-out" class="upload-out" aria-live="polite"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Files received</h2><span class="sub" id="batches-sub"></span></div>
+        <div id="batches"></div>
+      </div>
+    </div>
+    <details class="panel fold" id="setup">
+      <summary>Setup and technical details<span class="sub">Login codes, where the app runs, reset</span></summary>
+      <div class="fold-body">
+        <section aria-labelledby="h-codes">
+          <h2 class="fold-h" id="h-codes">How the robot gets the login code</h2>
+          <div id="portal-settings"></div>
+        </section>
+        <section aria-labelledby="h-where" id="where-panel">
+          <h2 class="fold-h" id="h-where">Where this runs</h2>
+          <p class="note" id="where-sub">Read live from AWS when this section opens.</p>
+          <div id="where"></div>
+        </section>
+        <section aria-labelledby="h-reset">
+          <h2 class="fold-h" id="h-reset">Reset to starting data</h2>
+          <p class="note">Takes the sales back to where the app started and clears the list of files received. Your workbooks are not changed.</p>
+          <div class="reset-box" id="reset-box" aria-live="polite"></div>
+        </section>
+      </div>
+    </details>
+    <details class="panel legend-panel" id="legend-fetch"></details>
+  </section>
+
+  <!-- ============ Tracker ============ -->
+  <section class="view" id="view-tracker" aria-labelledby="h-tracker">
+    <div class="page-title">
+      <h1 id="h-tracker">Daily sales tracker</h1>
+      <p id="tracker-sub"></p>
+    </div>
+    <div class="panel" id="tracker-panel">
+      <div class="controls">
+        <label class="field"><span>Month</span><select class="input" id="tracker-month"></select></label>
+        <div class="field"><span id="measure-label">Show</span>
+          <div class="seg" role="group" aria-labelledby="measure-label">
+            <button type="button" data-measure="units" aria-pressed="true">Units</button>
+            <button type="button" data-measure="revenue" aria-pressed="false">Revenue</button>
+          </div>
+        </div>
+        <div class="controls-end" id="tracker-checked"></div>
+      </div>
+      <div class="scroll" id="tracker-grid" tabindex="0" aria-label="Sales by SKU and day"></div>
+      <p class="note" id="tracker-note"></p>
+    </div>
+    <div class="two-even" id="tracker-others"></div>
+    <details class="panel legend-panel" id="legend-tracker"></details>
+  </section>
+
+  <!-- ============ Plan ============ -->
+  <section class="view" id="view-plan" aria-labelledby="h-plan">
+    <div class="page-title">
+      <h1 id="h-plan">Production plan</h1>
+      <p>Type a packet target. The split across SKUs follows the sales share, by the rules on your Production tab.</p>
+    </div>
+    <div class="panel">
+      <div class="controls">
+        <label class="field"><span>Target packets (two months)</span>
+          <input class="input num" id="plan-target" type="number" min="1" max="50000000" step="1000" inputmode="numeric"></label>
+        <label class="field"><span>Case size</span>
+          <input class="input num narrow" id="plan-case" type="number" min="1" max="1000" step="1" inputmode="numeric"></label>
+        <label class="field"><span>Sales through</span>
+          <input class="input" id="plan-through" type="date"></label>
+        <div class="controls-end"><button class="btn ghost small" id="plan-reset" type="button">Back to your sheet's inputs</button></div>
+      </div>
+      <div class="tiles" id="plan-tiles"></div>
+      <div id="plan-same" class="same-line"></div>
+      <div id="plan-alert" class="alert-lines" hidden></div>
+    </div>
+    <div class="panel" id="plan-sku-panel">
+      <div class="panel-head"><h2>Packets by SKU</h2><span class="sub" id="plan-sub"></span></div>
+      <div class="scroll" id="plan-table"></div>
+    </div>
+    <div class="panel" id="pack-panel">
+      <div class="panel-head"><h2>Pouches against the packaging order</h2><span class="sub" id="plan-pack-sub"></span></div>
+      <div class="scroll" id="plan-pack"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Materials</h2><span class="sub">Finished weight in kg, from the recipes on your By SKU tab.</span></div>
+      <div class="scroll" id="plan-materials"></div>
+      <div class="ask-box" id="plan-loss-note"></div>
+    </div>
+    <details class="panel legend-panel" id="legend-plan"></details>
+  </section>
+
+  <!-- ============ Materials ============ -->
+  <section class="view" id="view-materials" aria-labelledby="h-materials">
+    <div class="page-title">
+      <h1 id="h-materials">Raw material calculator</h1>
+      <p>Packets in, kilograms and an order list out.</p>
+    </div>
+    <div class="panel">
+      <div class="controls">
+        <div class="field"><span id="mode-label">Packets come from</span>
+          <div class="seg" role="group" aria-labelledby="mode-label" id="mat-mode">
+            <button type="button" data-mode="plan" aria-pressed="true">The production plan</button>
+            <button type="button" data-mode="custom" aria-pressed="false">My own packets</button>
+          </div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="mat-loss" checked>
+          <span class="switch-track" aria-hidden="true"></span>
+          <span id="mat-loss-text">Add the moisture loss to raw base</span>
+        </label>
+        <div class="controls-end"><button class="btn ghost small" id="mat-clear" type="button" hidden>Clear packets</button></div>
+      </div>
+      <p class="note" id="mat-source"></p>
+      <div id="mat-inputs" hidden></div>
+      <div class="ask-box" id="mat-loss-note"></div>
+    </div>
+    <div class="tiles tiles-4" id="mat-tiles"></div>
+    <div class="panel" id="order-panel">
+      <div class="panel-head"><h2>What to order</h2><span class="sub" id="mat-order-sub"></span>
+        <div class="end"><label class="tick"><input type="checkbox" id="mat-all"> Show flavours with no packets</label></div>
+      </div>
+      <p class="note top-note">Stock comes from your sheet. Type a new stock figure in the Stock column and the order changes at once.</p>
+      <div class="scroll" id="mat-order"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>By flavour</h2><span class="sub">Kilograms for the packets above.</span></div>
+      <div class="scroll" id="mat-flavours"></div>
+      <ul class="notes" id="mat-notes"></ul>
+    </div>
+    <details class="panel legend-panel" id="legend-materials"></details>
+  </section>
+
+  <!-- ============ Checks ============ -->
+  <section class="view" id="view-checks" aria-labelledby="h-checks">
+    <div class="page-title">
+      <h1 id="h-checks">Sheet check</h1>
+      <p id="checks-sub">Every formula cell in your three workbooks, compared with a fresh calculation from the raw rows.</p>
+      <button class="btn ghost small no-print" id="print-btn" type="button">Print this report</button>
+    </div>
+
+    <div class="two-even no-print">
+      <div class="panel">
+        <div class="panel-head"><h2>Check new sheets</h2><span class="sub">Drop one, two or all three workbooks. Each is told apart by its tabs and checked at once.</span></div>
+        <label class="drop" id="sheet-drop" for="sheet-input">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <span><strong>Drop the workbooks here</strong> or choose them (Excel .xlsx; from Google Sheets use File, Download, Microsoft Excel). The tracker, plan and calculator tabs then follow them.</span>
+          <input id="sheet-input" type="file" accept=".xlsx" multiple class="sr-only">
+        </label>
+        <div id="sheet-out" class="upload-out" aria-live="polite"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>The app runs on</h2><span class="sub">The check and every tab use these files.</span><span class="end"><button class="btn ghost small" id="sheet-reset" type="button" hidden>Back to the starting copies</button></span></div>
+        <ul class="sheet-files" id="sheet-files"></ul>
+      </div>
+    </div>
+
+    <div class="panel fix-panel no-print" id="fix-panel" hidden aria-live="polite"></div>
+
+    <div class="tiles tiles-4" id="checks-tiles"></div>
+    <div class="panel" id="checks-decisions-panel">
+      <div class="panel-head"><h2>Needs your answer</h2><span class="sub">The app shows both figures until these are decided.</span></div>
+      <div id="checks-decisions"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>What was found</h2></div>
+      <div id="checks-issues"></div>
+    </div>
+    <div class="panel" id="structure-panel">
+      <div class="panel-head"><h2>How your sheets are built</h2><span class="sub" id="structure-sub">Not whether the numbers are right, but whether the layout keeps them right as new data arrives.</span></div>
+      <div id="structure"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Tab by tab</h2><span class="sub">A formula cell counts as checked when its stored value was compared with the recomputed one.</span></div>
+      <div class="scroll" id="checks-sheets"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Every cell that differs</h2></div>
+      <div id="checks-diffs"></div>
+    </div>
+    <p class="note" id="checks-foot"></p>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
