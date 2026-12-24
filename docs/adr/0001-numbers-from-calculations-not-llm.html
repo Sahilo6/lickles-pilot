@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ADR-0003. Every number comes from a calculation, never from an LLM</title>
+<title>ADR-0001. Every number comes from a calculation, never from an LLM</title>
 <link rel="stylesheet" href="adr.css">
 </head>
 <body>
@@ -13,8 +13,8 @@
   <marker id="arr-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E0482B"/></marker>
 </defs></svg>
 <main>
-  <div class="crumb"><a href="index_adr.html">Lickles pilot · Architecture decisions</a></div>
-  <h1><span class="num">0003</span> Every number comes from a calculation, never from an LLM</h1>
+  <div class="crumb"><a href="0000-index.html">Lickles pilot · Architecture decisions</a></div>
+  <h1><span class="num">0001</span> Every number comes from a calculation, never from an LLM</h1>
   <div class="meta"><span class="chip accepted">Accepted</span><span>19 Dec 2026</span></div>
   <div class="oneline">Alerts, ₹ figures, demand and production suggestions are <b>computed by ordinary code</b>.
     A language model, if one is added later, only turns a question into a query and <b>writes the sentence around the result</b>.</div>
@@ -71,30 +71,36 @@
       <text class="t" x="40" y="302">✕  Never: a model reads the data and states a number itself.</text>
       <text class="tr" x="510" y="302">It cannot be trusted, and nobody can check it.</text>
     </svg>
-    <div class="caption">In the demo, typing a question shows the closest of the six fixed questions.</div>
+    <div class="caption">In the demo, a typed question is matched to the closest of the six fixed questions.
+      If none is close, the page says it answers only those six.</div>
   </div>
 
   <h2>Who does what</h2>
   <div class="grid">
     <div class="tile yes"><b>Code computes</b>Alerts · ₹ at risk · demand · the production suggestion. Each one can be traced and re-run.</div>
-    <div class="tile warn"><b>A model may, later</b>Turn a typed question into a query. Write the sentence around the result.</div>
+    <div class="tile warn"><b>A model may, later</b>Turn a typed question into a query. Write the sentence around the result.
+      Write the morning and weekly messages around numbers code has already worked out. Until then, code fills in a fixed message.</div>
     <div class="tile no"><b>A model never</b>Reads the data and answers directly. Makes the forecast.</div>
   </div>
 
   <h2>Options we did not take</h2>
   <div class="grid">
     <div class="tile no"><b>Let a model read the data and answer</b>Its numbers cannot be trusted or checked.</div>
-    <div class="tile no"><b>A model forecast</b>Not reproducible, and no better than simple methods on 90 days of data.</div>
+    <div class="tile no"><b>A model forecast</b>Not reproducible, and unlikely to beat simple methods with a few months of history.
+      A test on past weeks picks the method before any accuracy is quoted.</div>
   </div>
 
   <h2>What follows</h2>
   <ul class="follows">
     <li>Every number can be traced to a line of code or a query, and re-run.</li>
     <li>The page shows the same calculation, written as a query, under each answer, so anyone can check it.</li>
+    <li>When a model is added, code checks its work: every number in its sentence is compared with the query result.
+      If one does not match, the answer is not shown.</li>
+    <li>The model gets a read-only login that sees only approved tables. It can suggest a change, but only a person's click makes it.</li>
     <li>Typed questions wait for a later phase.</li>
   </ul>
 
-  <nav class="pager"><a href="0001-automating-data-ingestion.html">← 0001 Automating data ingestion</a><a href="0004-money-at-risk-valued-at-mrp.html">0004 ₹ valued at MRP →</a></nav>
+  <nav class="pager"><a href="0000-index.html">← Overview</a><a href="0002-money-at-risk-valued-at-mrp.html">0002 ₹ valued at MRP →</a></nav>
 </main>
 </body>
 </html>

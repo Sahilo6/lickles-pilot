@@ -649,7 +649,7 @@ async function showPlan() {
   if (document.activeElement !== c) c.value = planIn.case_size;
   d.min = ST.data_from; d.max = ST.data_through;
   if (document.activeElement !== d) d.value = planIn.through || ST.data_through;
-  await loadPlan();
+  await Promise.all([loadPlan(), showSurge()]);
 }
 function planQuery() {
   const q = new URLSearchParams();
@@ -721,6 +721,75 @@ function renderPlan(P) {
     <tr class="total"><td>Total</td><td class="n">${int(K.units)}</td><td class="n">${kg(K.pi_kg)}</td><td class="n">${int(K.pi_pouches)}</td><td class="n">${signed(K.surplus)}</td><td></td></tr></tbody></table>
     <p class="note">Spare pouches across SKUs: ${int(K.surplus_only)}. Short across SKUs: ${int(K.shortfall_only)}. Spare pouches of one design cannot cover another.</p>`;
 }
+
+/* ------------------------------------------------------------------ Shark Tank surge (on the Plan tab) */
+const surgeIn = { air: localStorage.getItem("lickles.surge.air") || "", multiple: null, days: null };
+let surgeSeq = 0;
+function showSurge() {
+  const a = $("#surge-air"), m = $("#surge-multiple"), d = $("#surge-days");
+  const th = ST.thresholds;
+  a.min = new Date().toISOString().slice(0, 10);
+  if (document.activeElement !== a) a.value = surgeIn.air;
+  if (document.activeElement !== m) m.value = surgeIn.multiple ?? th.surge_multiple;
+  if (document.activeElement !== d) d.value = surgeIn.days ?? th.surge_days;
+  return loadSurge();
+}
+async function loadSurge() {
+  const out = $("#surge-out");
+  if (!surgeIn.air) { out.innerHTML = `<p class="note">Type the air date to see what the episode needs.</p>`; return; }
+  const q = new URLSearchParams({ air: surgeIn.air });
+  if (surgeIn.multiple) q.set("multiple", surgeIn.multiple);
+  if (surgeIn.days) q.set("days", surgeIn.days);
+  const seq = ++surgeSeq;
+  let G;
+  try { G = await api("/api/surge?" + q); }
+  catch (e) { if (seq === surgeSeq) out.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  if (seq === surgeSeq) renderSurge(G);
+}
+function renderSurge(G) {
+  const t = G.totals, D = G.dates, I = G.inputs;
+  const sendTile = G.stock_file
+    ? ["Packets to send to Blinkit", t.send == null ? "" : int(t.send), `by ${dLong(D.stock_by)}, from the Stock on Hand file of ${dShort(G.stock_file.when)}`]
+    : ["Packets to send to Blinkit", "No stock file", "fetch Stock on Hand on Portal fetch"];
+  const reds = G.rows.filter((r) => r.status.colour === "red").length;
+  $("#surge-out").innerHTML = `
+    <div class="tiles">${[
+      ["Days to the episode", int(D.days_to_air), `airs ${dLong(D.air)}`],
+      ["Stock at Blinkit by", dLong(D.stock_by), `${int(I.stock_by_days)} days before airing, ${int(D.days_to_stock_by)} days from today`],
+      ["Extra packets to make", int(t.extra_packets), `${int(t.extra_cases)} cases on top of the plan's ${int(G.plan_packets)}, in ${G.month_name}`],
+      sendTile,
+    ].map(([k, v, s]) => `<div class="tile"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div><div class="s">${esc(s)}</div></div>`).join("")}</div>
+    ${!G.in_plan_months ? `<p class="note"><b>The air date is outside January and February.</b> The plan covers those two months, so the extra packets are counted in January.</p>` : ""}
+    ${G.data_age_days > 3 ? `<p class="note">Normal sales are the last ${int(G.window.days)} days of Blinkit sales in the app (${dShort(G.window.from)} to ${dShort(G.window.to)}). That is ${int(G.data_age_days)} days old: press Fetch now for newer days.</p>` : ""}
+    ${reds ? `<div class="alert-lines"><p>${pill({ colour: "red", word: "Runs out on day one" })}<span><b>${esc(names(G.rows.filter((r) => r.status.colour === "red")))}</b> would run out on the first surge day with the stock Blinkit holds now.</span></p></div>` : ""}
+    <h3 class="sub-h">Packets by SKU</h3>
+    <div class="scroll"><table><thead><tr><th>SKU</th><th class="n">Units a day now</th><th class="n">Sold over ${int(I.surge_days)} surge days</th>
+      <th class="n">Extra to make</th><th class="n">Blinkit stock now</th><th class="n">Left by the air date</th><th class="n">To send</th><th>Blinkit stock</th></tr></thead><tbody>
+      ${G.rows.map((r) => `<tr><td class="name${stCell(r.status)}">${esc(r.label)}<small>${esc(r.name)}</small></td>
+        <td class="n">${NF1.format(r.per_day)}</td><td class="n">${int(r.surge_demand)}</td>
+        <td class="n big-n" title="${NF1.format(r.extra_exact)} packets, rounded up to ${int(r.extra_cases)} cases of ${int(I.case_size)}">${int(r.extra_packets)}</td>
+        <td class="n">${r.on_hand == null ? "" : int(r.on_hand)}</td><td class="n">${r.at_air == null ? "" : int(r.at_air)}</td>
+        <td class="n">${r.send == null ? "" : int(r.send)}</td><td>${pill(r.status, !!G.stock_file)}</td></tr>`).join("")}
+      <tr class="total"><td>Total</td><td class="n">${NF1.format(t.per_day)}</td><td class="n">${int(t.surge_demand)}</td><td class="n">${int(t.extra_packets)}</td>
+        <td class="n">${t.on_hand == null ? "" : int(t.on_hand)}</td><td class="n">${t.at_air == null ? "" : int(t.at_air)}</td><td class="n">${t.send == null ? "" : int(t.send)}</td><td></td></tr>
+    </tbody></table></div>
+    <h3 class="sub-h">Materials for the extra packets</h3>
+    ${G.materials.length ? `<div class="scroll"><table><thead><tr><th>Material</th><th class="n">Extra kg needed</th><th class="n">Stock kg</th><th class="n">Order kg, plan only</th><th class="n">Order kg, with the surge</th><th>Status with the surge</th></tr></thead><tbody>
+      ${G.materials.map((m) => `<tr><td class="name${stCell(m.status)}">${esc(m.label)}<small>${esc(SURGE_GROUP[m.group] || "")}</small></td>
+        <td class="n">${kg(m.extra_need)}</td><td class="n">${m.stock == null ? `<span class="zero">none in sheet</span>` : kg(m.stock)}</td>
+        <td class="n">${m.hold ? "hold" : int(m.order_before)}</td><td class="n big-n">${m.hold ? "hold" : int(m.order_after)}${m.extra_order ? ` <span class="up">${signed(m.extra_order)}</span>` : ""}</td>
+        <td>${pill(m.status, true)}</td></tr>`).join("")}
+      </tbody></table></div>
+      <p class="note">Stock and recipes from your Raw material calculator. Orders round up to 1 kg, as in your sheet. Hold means the sheet has no stock figure for that line. The moisture loss is added to raw base, as in your Calculator tab.</p>`
+      : `<p class="note">No extra materials: the surge adds no packets.</p>`}
+    <h3 class="sub-h">Pouches against the packaging order</h3>
+    <div class="scroll"><table><thead><tr><th>SKU</th><th class="n">Pouches with the surge</th><th class="n">PI pouches</th><th class="n">Spare or short</th><th>Plan only</th><th>With the surge</th></tr></thead><tbody>
+      ${G.packaging.rows.map((x) => `<tr><td class="name${stCell(x.status)}">${esc(x.label)}</td><td class="n">${int(x.units)}</td><td class="n">${int(x.pi_pouches)}</td>
+        <td class="n"><span class="${x.surplus < 0 ? "down" : "up"}">${signed(x.surplus)}</span></td><td>${pill(x.status_before)}</td><td>${pill(x.status, true)}</td></tr>`).join("")}
+    </tbody></table></div>
+    <ul class="notes">${G.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`;
+}
+const SURGE_GROUP = { raw: "Raw material", seasoning: "Seasoning", chip_rolls: "Chip roll", makhana_rolls: "Makhana roll" };
 
 /* ------------------------------------------------------------------ materials */
 let matSeq = 0;
@@ -1177,6 +1246,12 @@ function wire() {
   $("#plan-case").addEventListener("input", (e) => { const v = Math.round(Number(e.target.value)); if (v >= 1) { planIn.case_size = v; planChanged(); } });
   $("#plan-through").addEventListener("change", (e) => { planIn.through = e.target.value && e.target.value < ST.data_through ? e.target.value : null; loadPlan(); });
   $("#plan-reset").addEventListener("click", () => { planIn.target = ST.defaults.target; planIn.case_size = ST.defaults.case_size; planIn.through = ST.sheet_plan_through < ST.data_through ? ST.sheet_plan_through : null; showPlan(); });
+
+  // Shark Tank surge
+  const surgeChanged = debounce(() => loadSurge());
+  $("#surge-air").addEventListener("change", (e) => { surgeIn.air = e.target.value; localStorage.setItem("lickles.surge.air", surgeIn.air); loadSurge(); });
+  $("#surge-multiple").addEventListener("input", (e) => { const v = Number(e.target.value); if (v >= 1 && v <= 50) { surgeIn.multiple = v; surgeChanged(); } });
+  $("#surge-days").addEventListener("input", (e) => { const v = Math.round(Number(e.target.value)); if (v >= 1 && v <= 14) { surgeIn.days = v; surgeChanged(); } });
 
   // materials
   $("#mat-mode").addEventListener("click", (e) => { const b = e.target.closest("[data-mode]"); if (!b) return; matIn.mode = b.dataset.mode; showMaterials(); });

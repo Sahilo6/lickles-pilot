@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADR-0005. UI/UX design spec: screens and features, stage by stage</title>
+<link rel="stylesheet" href="adr.css">
+<style>
+  .toc { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-top: 12px; }
+  .toc a { display: block; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; color: var(--leaf-900); text-decoration: none; }
+  .toc a b { display: block; color: var(--leaf-700); font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; }
+  .toc a:hover { border-color: var(--leaf-700); }
+  h2 .n { color: var(--leaf-700); margin-right: 6px; }
+  .journey { margin-top: 16px; }
+  .journey .jt { font-size: 15px; font-weight: 800; margin-bottom: 6px; }
+  .journey .jt span { font-weight: 600; color: var(--muted); font-size: 14px; }
+  .journey .step { padding: 12px 14px; }
+  .journey .step p { margin: 0; font-size: 14.5px; }
+  .journey .step .tag { margin-bottom: 4px; }
+  table.feat { width: 100%; border-collapse: collapse; font-size: 14.5px; background: #fff; }
+  table.feat th, table.feat td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  table.feat thead th { font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); position: sticky; top: 0; background: #fff; }
+  table.feat td.m { text-align: center; width: 84px; font-weight: 800; }
+  table.feat td.req { width: 118px; color: var(--muted); font-size: 13px; }
+  table.feat tr.grp td { background: var(--leaf-100); font-weight: 800; font-size: 13.5px; color: var(--leaf-800); }
+  .new { color: var(--leaf-700); }
+  .up { color: var(--turmeric-ink); }
+  .opt { color: var(--muted); }
+  .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; margin-top: 12px; }
+  .spec { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 12px; margin-top: 12px; }
+  .spec .card { margin-top: 0; }
+  .spec h3 { margin: 0 0 4px; font-size: 18px; }
+  .spec dl { margin: 8px 0 0; display: grid; grid-template-columns: 92px 1fr; gap: 6px 10px; font-size: 14.5px; }
+  .spec dt { font-weight: 700; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; padding-top: 2px; }
+  .spec dd { margin: 0; }
+  .phones { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .phones svg { max-width: 320px; margin: 0 auto; }
+  .phones .cap { text-align: center; font-weight: 800; font-size: 15px; margin-top: 8px; }
+  .box-later { fill: #fff; stroke: var(--leaf-200); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .wf { font-size: 13px; font-weight: 700; fill: var(--leaf-900); }
+  .wfs { font-size: 11.5px; fill: var(--muted); }
+  .wfa { font-size: 11.5px; font-weight: 700; fill: var(--leaf-700); }
+  .wfbig { font-size: 32px; font-weight: 800; fill: var(--leaf-900); letter-spacing: -0.02em; }
+  .end { text-anchor: end; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#56655E"/></marker>
+  <marker id="arr-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2F7D5B"/></marker>
+  <marker id="arr-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E0482B"/></marker>
+</defs></svg>
+<main>
+  <div class="crumb"><a href="0000-index.html">Lickles pilot · Architecture decisions</a></div>
+  <h1><span class="num">0005</span> What the team sees: screens and features, stage by stage</h1>
+  <div class="meta"><span class="chip proposed">Proposed</span><span>19 Dec 2026</span><span>UI/UX design spec · traces to the Business BRD v0.1 (R01 to R18)</span></div>
+  <div class="oneline">The pilot has <b>two pages and one email</b>: a Results page, a Files page, and the morning message that links to them.
+    Each later stage <b>adds screens to the same app</b>. Nothing built in the pilot is thrown away.</div>
+
+  <h2>How this spec is laid out</h2>
+  <div class="toc">
+    <a href="#users"><b>1 · Users and roles</b>Who opens it, when, on what device</a>
+    <a href="#journeys"><b>2 · User journeys</b>The few tasks it must make quick</a>
+    <a href="#sitemap"><b>3 · Site map</b>Every screen and where it sits</a>
+    <a href="#features"><b>4 · Features by stage</b>What each stage adds, tied to the BRD</a>
+    <a href="#screens"><b>5 · Screen specs</b>Each pilot screen: shows, does, reads</a>
+    <a href="#wireframes"><b>6 · Wireframes</b>Low-detail sketches at phone size</a>
+    <a href="#states"><b>7 · Screen states</b>Loading, missing, late, rejected, empty</a>
+    <a href="#quality"><b>8 · Quality bar</b>Phone, speed, words, trust</a>
+    <a href="#build"><b>9 · How it is built</b>The frontend architecture</a>
+  </div>
+
+  <!-- 1 -->
+  <h2 id="users"><span class="n">1</span>Users and roles</h2>
+  <div class="card">
+    <table class="map">
+      <tr><th>Who</th><th>When and where</th><th>What they need first</th><th>Can do in the pilot</th></tr>
+      <tr><td><b>Founder</b></td><td>Morning, on a phone, from the email</td><td>What is costing money today, and what to do about it</td><td>View</td></tr>
+      <tr><td><b>Ops person</b><br><span class="caption">downloads and pastes today</span></td><td>Morning, on a laptop</td><td>Get the five files in, and see that each one was read</td><td>View, upload, bring back an earlier file</td></tr>
+      <tr><td><b>Production head</b></td><td>Once a week, laptop or phone</td><td>What to make this week, how much, and by when</td><td>View</td></tr>
+      <tr><td><b>Builder</b></td><td>Not a user of the pages</td><td>Keeps it running</td><td>An AWS role with two-step login that the owner can remove</td></tr>
+    </table>
+    <div class="caption">To confirm with Lickles: BRD Q04 (who uses the results and what each person needs). In the pilot every login can view and upload.
+      Separate roles come when Q04 says they are needed.</div>
+  </div>
+
+  <!-- 2 -->
+  <h2 id="journeys"><span class="n">2</span>User journeys</h2>
+  <div class="journey">
+    <div class="jt">J1 · Morning check <span>founder · phone · under 2 minutes</span></div>
+    <div class="flow">
+      <div class="step"><div class="tag">By 10 am</div><p>The morning email arrives: ₹ at risk, the top 3 alerts, sold yesterday.</p></div><div class="arrow">→</div>
+      <div class="step"><div class="tag">Tap</div><p>The link opens the Results page. Sign in once on that phone.</p></div><div class="arrow">→</div>
+      <div class="step"><div class="tag">Read</div><p>Alerts ranked by ₹, each with what to do.</p></div><div class="arrow">→</div>
+      <div class="step"><div class="tag">Act</div><p>Outside the system: dispatch, book the slot, pause ads.</p></div>
+    </div>
+  </div>
+  <div class="journey">
+    <div class="jt">J2 · Daily upload <span>ops person · laptop · pilot only, until Phase 1 removes it</span></div>
+    <div class="flow">
+      <div class="step"><div class="tag">Download</div><p>The five portal reports, the same way as today.</p></div><div class="arrow">→</div>
+      <div class="step"><div class="tag">Drop</div><p>All five on the Files page at once. Portal and day are read from each file.</p></div><div class="arrow">→</div>
+      <div class="step"><div class="tag">Check</div><p>Each file shows Read or Rejected, with the reason in plain words.</p></div><div class="arrow">→</div>
+      <div class="step"><div class="tag">Done</div><p>Results are redone. The email goes when all files are in, or at 9:30 am naming what is missing.</p></div>
+    </div>
+  </div>
+  <div class="journey">
+    <div class="jt">J3 · Fix a rejected file <span>ops person · laptop</span></div>
+    <div class="flow">
+      <div class="step"><div class="tag">Told</div><p>The Files page and an email name the file, the column and what to do.</p></div><div class="arrow">→</div>
+      <div class="step"><div class="tag">Redo</div><p>Download the right report from that portal.</p></div><div class="arrow">→</div>
+      <div class="step"><div class="tag">Drop</div><p>Drop it on the Files page. The other portals' results never waited.</p></div><div class="arrow">→</div>
+      <div class="step"><div class="tag">Update</div><p>Numbers are redone and a short update email goes out.</p></div>
+    </div>
+  </div>
+  <div class="journey">
+    <div class="jt">J4 · Weekly production <span>production head · Monday</span></div>
+    <div class="flow">
+      <div class="step"><div class="tag">Open</div><p>The Results page, section "This week's production".</p></div><div class="arrow">→</div>
+      <div class="step"><div class="tag">Read</div><p>Top 5 products: make or not, how many batches, start by when, and why.</p></div><div class="arrow">→</div>
+      <div class="step"><div class="tag">Decide</div><p>Agree or change it in their own plan. The pilot does not record the decision.</p></div>
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <h2 id="sitemap"><span class="n">3</span>Site map</h2>
+  <div class="card">
+    <svg class="dia" viewBox="0 0 1000 380" role="img" aria-label="Site map: sign in leads to the Results page and the Files page in the pilot. The morning email links to Results. Later stages add five more screens.">
+      <rect class="box" x="30" y="20" width="250" height="56" rx="10"/>
+      <text class="tl" x="46" y="42">PILOT · OUTSIDE THE APP</text>
+      <text class="t" x="46" y="64">Morning email</text>
+      <path class="edge-soft" d="M155 76 C155 100 230 100 250 118"/>
+      <text class="ts" x="262" y="94">link</text>
+
+      <rect class="box-dark" x="400" y="20" width="200" height="56" rx="10"/>
+      <text class="t tw c" x="500" y="45">Sign in</text>
+      <text class="ts tw2 c" x="500" y="64">every page needs it</text>
+      <path class="edge-ok" d="M470 76 C470 100 330 96 320 118"/>
+      <path class="edge-ok" d="M530 76 C530 100 670 96 680 118"/>
+
+      <rect class="box-leaf" x="180" y="120" width="290" height="150" rx="12"/>
+      <text class="tl" x="198" y="144">PILOT</text>
+      <text class="t" x="198" y="166">Results page</text>
+      <text class="ts" x="198" y="190">Status: which portals are in, as of when</text>
+      <text class="ts" x="198" y="210">₹ at risk and the ranked alerts</text>
+      <text class="ts" x="198" y="230">Combined daily view, with Excel download</text>
+      <text class="ts" x="198" y="250">This week's production, top 5 products</text>
+
+      <rect class="box-leaf" x="530" y="120" width="290" height="150" rx="12"/>
+      <text class="tl" x="548" y="144">PILOT</text>
+      <text class="t" x="548" y="166">Files page</text>
+      <text class="ts" x="548" y="190">Drop files, pick the day</text>
+      <text class="ts" x="548" y="210">Each file: read or rejected, and why</text>
+      <text class="ts" x="548" y="230">Use this file anyway</text>
+      <text class="ts" x="548" y="250">Run history: what came, how, who sent it</text>
+
+      <text class="tl" x="20" y="306">LATER STAGES ADD SCREENS TO THE SAME MENU</text>
+      <rect class="box-later" x="20" y="318" width="180" height="50" rx="10"/>
+      <text class="t c" x="110" y="340">Settings</text><text class="ts c" x="110" y="358">Phase 1</text>
+      <rect class="box-later" x="215" y="318" width="180" height="50" rx="10"/>
+      <text class="t c" x="305" y="340">Profit per pack</text><text class="ts c" x="305" y="358">Phase 2</text>
+      <rect class="box-later" x="410" y="318" width="180" height="50" rx="10"/>
+      <text class="t c" x="500" y="340">Production plan</text><text class="ts c" x="500" y="358">Phase 3</text>
+      <rect class="box-later" x="605" y="318" width="180" height="50" rx="10"/>
+      <text class="t c" x="695" y="340">Dashboard</text><text class="ts c" x="695" y="358">optional</text>
+      <rect class="box-later" x="800" y="318" width="180" height="50" rx="10"/>
+      <text class="t c" x="890" y="340">Ask in plain words</text><text class="ts c" x="890" y="358">optional</text>
+    </svg>
+    <div class="caption">Green boxes are built in the pilot. Dashed boxes come later, each quoted separately.</div>
+  </div>
+
+  <h3 style="margin:22px 0 0;font-size:17px">From the demo to the product</h3>
+  <div class="card">
+    <table class="map">
+      <tr><th>Demo screen they saw</th><th>Where it goes</th><th>When</th></tr>
+      <tr><td>Today, Alerts</td><td>The Results page: status, ₹ at risk, ranked alerts</td><td>Pilot</td></tr>
+      <tr><td>Fetch from portals</td><td>The Files page. Uploads in the pilot; emailed reports and the robot show up here later</td><td>Pilot, grows in Phase 1</td></tr>
+      <tr><td>Production plan</td><td>A section of the Results page, then its own screen</td><td>Pilot, own screen in Phase 3</td></tr>
+      <tr><td>Grow sales</td><td>Profit per pack</td><td>Phase 2</td></tr>
+      <tr><td>Ask</td><td>Ask in plain words, with the query shown under each answer (ADR-0001)</td><td>Optional</td></tr>
+    </table>
+  </div>
+
+  <!-- 4 -->
+  <h2 id="features"><span class="n">4</span>Features by stage</h2>
+  <p class="caption" style="margin-top:0"><span class="new">●</span> new in that stage &nbsp; <span class="up">▲</span> improved in that stage &nbsp; <span class="opt">○</span> only if Lickles asks for it.
+    The last column is the requirement in the Business BRD.</p>
+  <div class="tablewrap">
+    <table class="feat">
+      <thead><tr><th>Feature</th><th>Pilot</th><th>Phase 1<br>no downloading</th><th>Phase 2<br>profit per pack</th><th>Phase 3<br>production link</th><th>BRD</th></tr></thead>
+      <tr class="grp"><td colspan="6">Sign in</td></tr>
+      <tr><td>Email and password, with optional two-step login. No self sign-up</td><td class="m new">●</td><td class="m"></td><td class="m"></td><td class="m"></td><td class="req">R11</td></tr>
+      <tr><td>People added and removed by the builder on the owner's request</td><td class="m new">●</td><td class="m"></td><td class="m"></td><td class="m"></td><td class="req">Q03</td></tr>
+      <tr><td>The owner adds people and sets roles on a Settings screen</td><td class="m"></td><td class="m new">●</td><td class="m"></td><td class="m"></td><td class="req">Q04</td></tr>
+
+      <tr class="grp"><td colspan="6">Results page</td></tr>
+      <tr><td>Status strip: results as of when, which portals are in, which are missing, with an upload link</td><td class="m new">●</td><td class="m up">▲</td><td class="m"></td><td class="m"></td><td class="req">R12</td></tr>
+      <tr><td>₹ at risk today, labelled "at MRP"</td><td class="m new">●</td><td class="m"></td><td class="m up">▲</td><td class="m"></td><td class="req">R09</td></tr>
+      <tr><td>Alerts ranked by ₹: out of stock or low, near expiry, PO at risk. Each says what to do</td><td class="m new">●</td><td class="m"></td><td class="m"></td><td class="m"></td><td class="req">R06 to R09</td></tr>
+      <tr><td>Each alert names the file and day its numbers came from</td><td class="m new">●</td><td class="m"></td><td class="m"></td><td class="m"></td><td class="req">Traceability</td></tr>
+      <tr><td>Combined daily view by product, platform and city, filtered by platform and city</td><td class="m new">●</td><td class="m"></td><td class="m"></td><td class="m"></td><td class="req">R04</td></tr>
+      <tr><td>Download the combined view as Excel, for the master tracker</td><td class="m new">●</td><td class="m"></td><td class="m"></td><td class="m"></td><td class="req">Q20</td></tr>
+      <tr><td>This week's production for the top 5 products, with the reason</td><td class="m new">●</td><td class="m"></td><td class="m"></td><td class="m up">▲</td><td class="req">R10</td></tr>
+      <tr><td>Mark a PO dispatched, slot booked or delivered. Alerts re-rank, each change logged</td><td class="m opt">○</td><td class="m"></td><td class="m"></td><td class="m"></td><td class="req">R13, Q49</td></tr>
+      <tr><td>Look at an earlier day's results</td><td class="m"></td><td class="m new">●</td><td class="m"></td><td class="m"></td><td class="req">R12</td></tr>
+
+      <tr class="grp"><td colspan="6">Files page</td></tr>
+      <tr><td>Drop several files at once. Portal and day read from each file, and can be changed</td><td class="m new">●</td><td class="m"></td><td class="m"></td><td class="m"></td><td class="req">R01</td></tr>
+      <tr><td>Each file: Read, Read with notes, or Rejected, saying which column and what to do</td><td class="m new">●</td><td class="m"></td><td class="m"></td><td class="m"></td><td class="req">R02, R03</td></tr>
+      <tr><td>"Use this file anyway", to bring an earlier file back</td><td class="m new">●</td><td class="m"></td><td class="m"></td><td class="m"></td><td class="req">R05</td></tr>
+      <tr><td>Run history: every file, who sent it and when</td><td class="m new">●</td><td class="m up">▲</td><td class="m"></td><td class="m"></td><td class="req">R12</td></tr>
+      <tr><td>How each file came: uploaded, emailed or fetched by the robot</td><td class="m"></td><td class="m new">●</td><td class="m"></td><td class="m"></td><td class="req">R14</td></tr>
+      <tr><td>A box to type a portal's login code when the robot asks for one</td><td class="m"></td><td class="m new">●</td><td class="m"></td><td class="m"></td><td class="req">R14, Q16</td></tr>
+
+      <tr class="grp"><td colspan="6">Morning email</td></tr>
+      <tr><td>₹ at risk, the top 3 alerts, sold yesterday, and a link to the Results page</td><td class="m new">●</td><td class="m"></td><td class="m"></td><td class="m"></td><td class="req">R11</td></tr>
+      <tr><td>Names any missing or rejected file, with the upload link</td><td class="m new">●</td><td class="m"></td><td class="m"></td><td class="m"></td><td class="req">R12</td></tr>
+      <tr><td>Sent at a fixed time, because files arrive by themselves</td><td class="m"></td><td class="m new">●</td><td class="m"></td><td class="m"></td><td class="req">R14</td></tr>
+      <tr><td>WhatsApp instead of email</td><td class="m"></td><td class="m opt">○</td><td class="m"></td><td class="m"></td><td class="req">A39</td></tr>
+
+      <tr class="grp"><td colspan="6">Settings (new screen)</td></tr>
+      <tr><td>Each portal: how its file arrives, on or off, date of the written OK for the robot</td><td class="m"></td><td class="m new">●</td><td class="m"></td><td class="m"></td><td class="req">R14, Q17</td></tr>
+      <tr><td>Alert settings: minimum shelf life, days of cover counted as low stock</td><td class="m"></td><td class="m new">●</td><td class="m"></td><td class="m"></td><td class="req">R06, R07</td></tr>
+
+      <tr class="grp"><td colspan="6">Profit per pack (new screen)</td></tr>
+      <tr><td>Enter costs and platform margins, labelled as assumptions until confirmed</td><td class="m"></td><td class="m"></td><td class="m new">●</td><td class="m"></td><td class="req">R16</td></tr>
+      <tr><td>Profit per pack by platform and city. ₹ at risk switches from MRP to what Lickles receives</td><td class="m"></td><td class="m"></td><td class="m new">●</td><td class="m"></td><td class="req">R16, ADR-0002</td></tr>
+      <tr><td>Forecast against what actually sold, with its error per product</td><td class="m"></td><td class="m"></td><td class="m new">●</td><td class="m"></td><td class="req">R15</td></tr>
+      <tr><td>Discounts and ads judged on profit, not on sales</td><td class="m"></td><td class="m"></td><td class="m new">●</td><td class="m"></td><td class="req">R16</td></tr>
+
+      <tr class="grp"><td colspan="6">Production plan (new screen)</td></tr>
+      <tr><td>Reorder point and safety stock per product</td><td class="m"></td><td class="m"></td><td class="m"></td><td class="m new">●</td><td class="req">R17</td></tr>
+      <tr><td>Batch size capped by what can sell before expiry</td><td class="m"></td><td class="m"></td><td class="m"></td><td class="m new">●</td><td class="req">R17</td></tr>
+
+      <tr class="grp"><td colspan="6">Optional, quoted separately</td></tr>
+      <tr><td>Dashboard: charts and drill-down by product, platform and city</td><td class="m"></td><td class="m"></td><td class="m"></td><td class="m opt">○</td><td class="req">R18</td></tr>
+      <tr><td>Ask in plain words. The query is shown under each answer</td><td class="m"></td><td class="m"></td><td class="m"></td><td class="m opt">○</td><td class="req">R18, ADR-0001</td></tr>
+    </table>
+  </div>
+
+  <!-- 5 -->
+  <h2 id="screens"><span class="n">5</span>Screen specs for the pilot</h2>
+  <div class="spec">
+    <div class="card">
+      <h3>Sign in</h3>
+      <dl>
+        <dt>Purpose</dt><dd>Keep Lickles' numbers to Lickles' people.</dd>
+        <dt>Shows</dt><dd>Email, password, and a two-step code if switched on. "Forgot password".</dd>
+        <dt>Does</dt><dd>Returns the person to the page they asked for, such as the link in the email.</dd>
+        <dt>BRD</dt><dd>R11, security in 6.2</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h3>Results page</h3>
+      <dl>
+        <dt>Purpose</dt><dd>One place to see what needs action today.</dd>
+        <dt>Who</dt><dd>Everyone. The founder mostly on a phone.</dd>
+        <dt>Shows</dt><dd>In this order: status strip, ₹ at risk, top alerts (all on tap), this week's production, combined daily view.</dd>
+        <dt>Does</dt><dd>Filter by platform and city. Download Excel. Open the Files page.</dd>
+        <dt>Reads</dt><dd>The day's results, ready-made by the morning run.</dd>
+        <dt>BRD</dt><dd>R04, R06 to R11</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h3>Files page</h3>
+      <dl>
+        <dt>Purpose</dt><dd>Get the day's files in, and show that each one was read.</dd>
+        <dt>Who</dt><dd>The ops person, on a laptop.</dd>
+        <dt>Shows</dt><dd>A drop area, one row per portal with its status and reason, then the run history.</dd>
+        <dt>Does</dt><dd>Upload, change the day or portal of a file, upload again, use an earlier file anyway.</dd>
+        <dt>Reads</dt><dd>The file list and run history, written by the checks.</dd>
+        <dt>BRD</dt><dd>R01 to R03, R05, R12</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h3>Morning email</h3>
+      <dl>
+        <dt>Purpose</dt><dd>The first screen of the day, without opening anything.</dd>
+        <dt>Shows</dt><dd>₹ at risk, the top 3 alerts with what to do, sold yesterday, any missing file.</dd>
+        <dt>Does</dt><dd>One link to the Results page, one to the Files page if a file is missing.</dd>
+        <dt>BRD</dt><dd>R11, R12</dd>
+      </dl>
+    </div>
+  </div>
+
+  <!-- 6 -->
+  <h2 id="wireframes"><span class="n">6</span>Wireframes</h2>
+  <div class="card">
+    <div class="phones">
+      <div>
+        <svg class="dia" viewBox="0 0 300 640" role="img" aria-label="Phone sketch of the Results page">
+          <rect x="6" y="6" width="288" height="628" rx="30" fill="#fff" stroke="#CFDDD4" stroke-width="2"/>
+          <text class="tl" x="22" y="40">LICKLES · RESULTS</text>
+          <text class="wfa end" x="278" y="40">Files</text>
+          <text class="wfs" x="22" y="58">Fri 18 Dec · as of 09:42</text>
+          <rect x="22" y="68" width="256" height="26" rx="7" fill="#DCEBE2"/>
+          <text class="wfa" x="32" y="86" style="fill:#1F5C41">✓ 5 of 5 portals in</text>
+          <text class="wfbig" x="22" y="138">₹3.62 lakh</text>
+          <text class="wfs" x="22" y="160">at risk today, at MRP · 18 alerts</text>
+
+          <rect x="22" y="174" width="256" height="76" rx="10" fill="#fff" stroke="#E1E9E4"/>
+          <rect x="22" y="174" width="5" height="76" rx="2" fill="#E0482B"/>
+          <text class="tr" x="36" y="194" style="font-size:11px">OUT OF STOCK</text><text class="wf end" x="268" y="194">₹88,697</text>
+          <text class="wf" x="36" y="213">Peri Peri Popped Lotus Seeds</text>
+          <text class="wfs" x="36" y="229">Blinkit · Bengaluru</text>
+          <text class="wfa" x="36" y="243">→ Pause ads, dispatch PO BLK-2291</text>
+
+          <rect x="22" y="258" width="256" height="76" rx="10" fill="#fff" stroke="#E1E9E4"/>
+          <rect x="22" y="258" width="5" height="76" rx="2" fill="#F2B33D"/>
+          <text class="tl" x="36" y="278" style="font-size:11px;fill:#7A5100">NEAR EXPIRY</text><text class="wf end" x="268" y="278">₹59,400</text>
+          <text class="wf" x="36" y="297">Brown Rice Chips, Truffle</text>
+          <text class="wfs" x="36" y="313">Warehouse · batch B-0917</text>
+          <text class="wfa" x="36" y="327">→ Push to the fastest platform</text>
+
+          <rect x="22" y="342" width="256" height="76" rx="10" fill="#fff" stroke="#E1E9E4"/>
+          <rect x="22" y="342" width="5" height="76" rx="2" fill="#F2B33D"/>
+          <text class="tl" x="36" y="362" style="font-size:11px;fill:#7A5100">PO AT RISK</text><text class="wf end" x="268" y="362">₹47,520</text>
+          <text class="wf" x="36" y="381">Brown Rice Chips, Schezwan</text>
+          <text class="wfs" x="36" y="397">Instamart · Mumbai · PO IM-2307</text>
+          <text class="wfa" x="36" y="411">→ Book the delivery slot today</text>
+
+          <text class="wfa" x="22" y="442">See all 18 alerts →</text>
+          <line x1="22" y1="458" x2="278" y2="458" stroke="#E1E9E4"/>
+          <text class="tl" x="22" y="480" style="font-size:11px">THIS WEEK'S PRODUCTION</text>
+          <text class="wf" x="22" y="500">Peri Peri: 2 batches</text><text class="wfs end" x="278" y="500">start by 24 Dec</text>
+          <text class="wf" x="22" y="520">Butter Garlic: 2 batches</text><text class="wfs end" x="278" y="520">start by 21 Dec</text>
+          <text class="wfs" x="22" y="540">3 more products: no action this week</text>
+          <rect x="22" y="556" width="256" height="34" rx="8" fill="#EEF3EF"/>
+          <text class="wfa" x="150" y="578" text-anchor="middle">Combined daily view · Excel ↓</text>
+          <text class="wfs" x="150" y="614" text-anchor="middle" style="fill:#7A5100;font-weight:700">Sample data from the demo</text>
+        </svg>
+        <div class="cap">Results page</div>
+      </div>
+      <div>
+        <svg class="dia" viewBox="0 0 300 640" role="img" aria-label="Phone sketch of the Files page">
+          <rect x="6" y="6" width="288" height="628" rx="30" fill="#fff" stroke="#CFDDD4" stroke-width="2"/>
+          <text class="tl" x="22" y="40">LICKLES · FILES</text>
+          <text class="wfa end" x="278" y="40">Results</text>
+          <text class="wfs" x="22" y="58">Fri 18 Dec</text>
+          <rect x="22" y="70" width="256" height="86" rx="10" fill="#F6F9F7" stroke="#2F7D5B" stroke-width="1.5" stroke-dasharray="6 4"/>
+          <text class="wf" x="150" y="106" text-anchor="middle">Drop today's files here</text>
+          <text class="wfs" x="150" y="128" text-anchor="middle">or choose files · day: Fri 18 Dec ▾</text>
+
+          <text class="tl" x="22" y="186" style="font-size:11px">TODAY'S FILES</text>
+          <rect x="22" y="196" width="256" height="48" rx="9" fill="#fff" stroke="#E1E9E4"/>
+          <text class="wf" x="34" y="216">Blinkit</text><text class="wfs" x="34" y="234" style="fill:#1F5C41">✓ Read · uploaded 09:12</text>
+          <rect x="22" y="250" width="256" height="48" rx="9" fill="#fff" stroke="#E1E9E4"/>
+          <text class="wf" x="34" y="270">Swiggy Instamart</text><text class="wfs" x="34" y="288" style="fill:#1F5C41">✓ Read · uploaded 09:12</text>
+          <rect x="22" y="304" width="256" height="76" rx="9" fill="#FBE6E1" stroke="#E0482B"/>
+          <text class="wf" x="34" y="324">Zepto</text><text class="tr" x="34" y="344" style="font-size:11.5px">✕ Rejected: no "Closing stock" column</text>
+          <text class="wfs" x="34" y="358">Download the stock report, not sales</text>
+          <rect x="186" y="309" width="84" height="23" rx="6" fill="#fff" stroke="#E0482B"/><text class="tr" x="228" y="325" text-anchor="middle" style="font-size:11px">Upload again</text>
+          <rect x="22" y="386" width="256" height="48" rx="9" fill="#fff" stroke="#E1E9E4"/>
+          <text class="wf" x="34" y="406">Flipkart Minutes</text><text class="wfs" x="34" y="424" style="fill:#1F5C41">✓ Read, see notes</text>
+          <rect x="22" y="440" width="256" height="48" rx="9" fill="#FDF1D6" stroke="#F2B33D"/>
+          <text class="wf" x="34" y="460">BB Now</text><text class="wfs" x="34" y="478" style="fill:#7A5100">Waiting for the file</text>
+
+          <line x1="22" y1="506" x2="278" y2="506" stroke="#E1E9E4"/>
+          <text class="tl" x="22" y="528" style="font-size:11px">RUN HISTORY</text>
+          <text class="wfs" x="22" y="548">Thu 17 Dec · 5 of 5 read · email 09:51</text>
+          <text class="wfs" x="22" y="566">Wed 16 Dec · 5 of 5 read · Zepto resent</text>
+          <text class="wfa" x="22" y="586">All runs →</text>
+          <text class="wfs" x="150" y="614" text-anchor="middle" style="fill:#7A5100;font-weight:700">Example states, not real files</text>
+        </svg>
+        <div class="cap">Files page</div>
+      </div>
+    </div>
+    <div class="caption">Low-detail sketches at phone width. The Results figures are the demo's made-up sample data, not Lickles numbers.
+      Times and file states are examples. On a laptop the same sections sit side by side.</div>
+  </div>
+
+  <!-- 7 -->
+  <h2 id="states"><span class="n">7</span>Screen states</h2>
+  <div class="card">
+    <table class="map">
+      <tr><th>State</th><th>Results page</th><th>Files page</th></tr>
+      <tr><td><b>Loading</b></td><td>Grey outlines of the cards. Never a 0 that looks real</td><td>Each new file shows "Checking"</td></tr>
+      <tr><td><b>A portal is missing</b></td><td>The status strip names it, with an upload link. Totals say "from 4 of 5 portals". A missing file is never shown as zero sales</td><td>Its row says "Waiting for the file"</td></tr>
+      <tr><td><b>A file is rejected</b></td><td>Same as missing: named in the strip</td><td>Red row: which file, which column, what to do, and "Upload again"</td></tr>
+      <tr><td><b>No run today yet</b></td><td>A banner: "These are yesterday's results, from Thu 17 Dec"</td><td>All rows say "Waiting for the file"</td></tr>
+      <tr><td><b>First day</b></td><td>"No results yet. Drop the first files on the Files page."</td><td>The drop area and a one-line how-to</td></tr>
+      <tr><td><b>Cannot reach the system</b></td><td>"Could not load the results. Try again." The last time loaded, if known</td><td>The upload waits and says so. Nothing is half-sent</td></tr>
+      <tr><td><b>Signed out</b></td><td colspan="2">Back to sign in, then straight back to the same page</td></tr>
+    </table>
+  </div>
+
+  <!-- 8 -->
+  <h2 id="quality"><span class="n">8</span>Quality bar</h2>
+  <div class="grid">
+    <div class="tile yes"><b>Phone first</b>Works from 360 px wide, because the email is opened on a phone. Also on a laptop.</div>
+    <div class="tile yes"><b>Fast on a phone network</b>Each page reads one ready-made file. Target: results on screen in under 3 seconds on 4G. A design target, not yet measured.</div>
+    <div class="tile yes"><b>The page does no maths</b>It shows numbers the calculations already made (ADR-0001). It only formats them.</div>
+    <div class="tile yes"><b>Every number has a source</b>Each alert names the file and day it came from.</div>
+    <div class="tile yes"><b>₹ says what it is</b>"At MRP" until real margins arrive (ADR-0002). Costs and margins are labelled as assumptions.</div>
+    <div class="tile yes"><b>The team's own words</b>Stock, PO, batch, dark store, slot. Short sentences. ₹ in lakh with Indian commas.</div>
+    <div class="tile yes"><b>Readable by everyone</b>Large figures, colour never the only signal, text contrast to WCAG AA, every button labelled.</div>
+    <div class="tile yes"><b>Same look as the demo</b>The Leaf and Chili colours and type they saw on the call, so they recognise what they bought.</div>
+  </div>
+
+  <!-- 9 -->
+  <h2 id="build"><span class="n">9</span>How it is built</h2>
+  <div class="card">
+    <svg class="dia" viewBox="0 0 1000 300" role="img" aria-label="The browser loads page files from CloudFront, signs in with Cognito, reads ready-made results through API Gateway, and sends uploads straight to S3. The pages never touch the database.">
+      <rect class="box" x="20" y="116" width="160" height="70" rx="10"/>
+      <text class="t c" x="100" y="146">Phone or laptop</text>
+      <text class="ts c" x="100" y="166">the team's browser</text>
+
+      <path class="edge" d="M180 135 C240 135 240 46 298 46"/>
+      <path class="edge" d="M180 145 C240 145 240 116 298 116"/>
+      <path class="edge" d="M180 160 C240 160 240 186 298 186"/>
+      <path class="edge" d="M180 170 C240 170 240 256 298 256"/>
+
+      <rect class="box" x="300" y="20" width="230" height="52" rx="10"/>
+      <text class="t" x="316" y="42">1 · Page files</text>
+      <text class="ts" x="316" y="61">CloudFront and S3 · hold no data</text>
+
+      <rect class="box" x="300" y="90" width="230" height="52" rx="10"/>
+      <text class="t" x="316" y="112">2 · Sign in</text>
+      <text class="ts" x="316" y="131">Cognito's own page, two-step</text>
+
+      <rect class="box-dark" x="300" y="160" width="230" height="52" rx="10"/>
+      <text class="t tw" x="316" y="182">3 · Checks the login</text>
+      <text class="ts tw2" x="316" y="201">API Gateway, on every request</text>
+      <path class="edge-ok" d="M530 186 L598 186"/>
+      <rect class="box-leaf" x="600" y="160" width="200" height="52" rx="10"/>
+      <text class="t" x="616" y="182">Ready-made results</text>
+      <text class="ts" x="616" y="201">files in S3, one per day</text>
+
+      <rect class="box" x="300" y="230" width="230" height="52" rx="10"/>
+      <text class="t" x="316" y="252">4 · Upload</text>
+      <text class="ts" x="316" y="271">a one-time link, file goes to S3</text>
+      <path class="edge" d="M530 256 L598 256"/>
+      <rect class="box-leaf" x="600" y="230" width="200" height="52" rx="10"/>
+      <text class="t" x="616" y="252">Checks start</text>
+      <text class="ts" x="616" y="271">same pipeline, ADR-0003</text>
+
+      <rect class="box-chili" x="840" y="150" width="145" height="72" rx="10"/>
+      <text class="t c" x="912" y="176">Database</text>
+      <text class="ts c" x="912" y="196">the pages never</text>
+      <text class="ts c" x="912" y="212">wake it</text>
+      <path class="edge-soft" d="M840 180 L802 180"/>
+      <text class="ts" x="806" y="172">writes</text>
+      <path class="edge-soft" d="M800 256 C880 256 912 252 912 224"/>
+      <text class="ts" x="852" y="270">saves rows</text>
+    </svg>
+    <div class="caption">All of it in the client's own AWS account, Mumbai region, as in ADR-0003. The page files hold no numbers; every number sits behind the login.</div>
+  </div>
+
+  <h3 style="margin:22px 0 0;font-size:17px">What we chose</h3>
+  <div class="grid">
+    <div class="tile yes"><b>Plain HTML, CSS and JavaScript</b>The same way the demo is built. No framework and no build step, so two pages stay two small files anyone can read.</div>
+    <div class="tile yes"><b>Pages read ready-made results</b>The morning run writes each day's results once. Opening the page costs nothing and never waits for the database.</div>
+    <div class="tile yes"><b>Cognito's own sign-in page</b>We never handle passwords. Two-step login and "forgot password" come with it.</div>
+    <div class="tile yes"><b>Uploads go straight to S3</b>The page asks for a one-time link, then sends the file. The upload starts the same checks as every other route.</div>
+  </div>
+
+  <h3 style="margin:22px 0 0;font-size:17px">Options we did not take</h3>
+  <div class="grid">
+    <div class="tile no"><b>A React or Next.js app</b>A build step and many packages to keep up to date, for two pages that do not need them. Worth it only if the dashboard grows large.</div>
+    <div class="tile no"><b>Run the demo's server on AWS</b>It works out the numbers on every visit. The pilot works them out once a morning. It comes back if the team needs to act from the screen a lot.</div>
+    <div class="tile no"><b>QuickSight as the results page</b>Good charts, but no uploads, and a monthly fee for each person who looks. Stays an option for the dashboard.</div>
+    <div class="tile no"><b>Google Sheet and Looker Studio</b>Replaced when the pilot moved to AWS. Everything now runs in the client's AWS account.</div>
+    <div class="tile no"><b>Our own sign-in form</b>We would store and check passwords ourselves. More to get wrong, nothing gained.</div>
+  </div>
+
+  <h2>What follows</h2>
+  <ul class="follows">
+    <li>The pilot builds two pages and one email. Everything else on this page is a later stage, quoted separately.</li>
+    <li>The results file is the agreement between the calculations and the pages. A new screen adds to that file, not a new server.</li>
+    <li>If Lickles wants PO status changed from the screen (BRD R13, Q49), the pilot adds three buttons on each PO alert and a log of every change.</li>
+    <li>Questions this spec needs answered: who uses the results and what each person needs (Q04), whether results flow back into the master tracker or the Excel download is enough (Q20), PO status from the screen (Q49), email or WhatsApp (A39).</li>
+  </ul>
+
+  <nav class="pager"><a href="0003-automating-data-ingestion.html">← 0003 Automating data ingestion</a><a href="0000-index.html">Overview →</a></nav>
+</main>
+</body>
+</html>

@@ -196,6 +196,18 @@
       <div class="scroll" id="plan-materials"></div>
       <div class="ask-box" id="plan-loss-note"></div>
     </div>
+    <div class="panel" id="surge-panel">
+      <div class="panel-head"><h2 id="h-surge">Shark Tank surge</h2><span class="sub">Extra packets, Blinkit stock and materials for the days after the episode airs.</span></div>
+      <div class="controls">
+        <label class="field"><span>Air date</span>
+          <input class="input" id="surge-air" type="date"></label>
+        <label class="field"><span>Sales on surge days, times normal</span>
+          <input class="input num narrow" id="surge-multiple" type="number" min="1" max="50" step="0.5" inputmode="decimal"></label>
+        <label class="field"><span>Surge days</span>
+          <input class="input num narrow" id="surge-days" type="number" min="1" max="14" step="1" inputmode="numeric"></label>
+      </div>
+      <div id="surge-out" aria-live="polite"><p class="note">Type the air date to see what the episode needs.</p></div>
+    </div>
     <details class="panel legend-panel" id="legend-plan"></details>
   </section>
 

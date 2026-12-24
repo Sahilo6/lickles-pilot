@@ -26,7 +26,7 @@ It does not have to prove forecasting accuracy, automatic collection, or a chat 
 | Google Sheets + Apps Script | 5 to 7 h | Closest to how their team works, but Apps Script is slow to debug, and you would be guessing their tracker layout before seeing it. A wrong guess looks worse than no guess. |
 | Static clickable mockup | 2 h | Looks nice but proves nothing. They have seen dashboards from 1DigitalStack and GobbleCube. A mockup invites the comparison you lose. |
 
-The weak point of Streamlit is that their team lives in Sheets. Cover it two ways: the app has a "Download as Excel" button that produces a clean workbook, and you say on the call: "In the pilot this lands in your Google Sheet. I didn't want to guess your tracker's layout before seeing it."
+The weak point of Streamlit is that their team lives in Sheets. Cover it two ways: the app has a "Download as Excel" button that produces a clean workbook, and you say on the call: "In the pilot this lands on a plain results page, with an Excel download for your tracker. I didn't want to guess your tracker's layout before seeing it." (Updated 19 Dec 2026: the pilot moved from a Google Sheet to AWS.)
 
 Stack: Python 3.11+, streamlit, pandas, numpy, openpyxl. No database, no LLM, no API keys. Charts use Streamlit's built-in charts only.
 
@@ -259,7 +259,7 @@ Go to the Production tab. "This is the part you asked for. Butter Garlic is sell
 Open "How is this calculated?". "One thing matters here. On days when a product was out of stock, sales were zero, but demand wasn't. A simple average would treat those days as nobody wanting it and tell you to make less. This leaves those days out."
 
 **2:35 to 3:00. Be honest, then hand over.**
-"The batch size, lead time and shelf life here are my guesses, and this is an estimate, not a tuned forecast. With your real files, the first two weeks get this running on your numbers in your own Google Sheet, and I test the estimate against your past sales so you can see how far off it is. That's the pilot." Go to deck slide 6.
+"The batch size, lead time and shelf life here are my guesses, and this is an estimate, not a tuned forecast. With your real files, the first two weeks get this running on your numbers in an AWS account in your name, and I test the estimate against your past sales so you can see how far off it is. That's the pilot." Go to deck slide 6.
 
 ---
 
@@ -305,7 +305,7 @@ That last line turns the missing demo into the ask, and it is a promise you can 
 
 - Swap the synthetic files for their real exports. `normalize.py` gets one reader per real portal layout.
 - Replace the guessed batch size, lead time and shelf life with their numbers.
-- Move the output from the demo app to their Google Sheet and the morning message. The dashboard (section 12) is quoted separately after the pilot.
+- Move the output from the demo app to a plain results page in their AWS account and the morning message. The dashboard (section 12) is quoted separately after the pilot.
 - Back-test the demand estimate on their history and report the error for each top SKU before calling anything a forecast.
 
 ---

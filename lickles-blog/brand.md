@@ -150,7 +150,7 @@ People in Indian cities searching for a snack idea, a recipe or something for an
 ## Format
 
 - Title up to 60 characters, with the target phrase in it.
-- Meta description 120 to 155 characters. Blogger's API cannot set it, so the approver pastes it into **Search description** in the post settings.
+- Meta description 120 to 150 characters (the most Blogger's Search description box takes). Blogger's API cannot set it, so the approver pastes it into **Search description** in the post settings.
 - 800 words or more in the body, with H2 (`##`) sections, and the target phrase in at least one H2.
 - Lists and short steps rather than long paragraphs.
 - No images are added by the script. The approver can add a real Lickles photo in Blogger. Never use stock photos that look like Lickles packs.

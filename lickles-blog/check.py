@@ -16,7 +16,7 @@ import sys
 import blog
 
 TITLE_MAX = 60
-META_MIN, META_MAX = 120, 155
+META_MIN, META_MAX = 120, 150  # Blogger's Search description box takes at most 150
 MIN_WORDS = 800
 LEAD_MIN, LEAD_MAX = 25, 70
 FAQ_MIN, FAQ_MAX = 3, 5

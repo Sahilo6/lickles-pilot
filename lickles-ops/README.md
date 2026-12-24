@@ -6,7 +6,7 @@ Six tabs and a search bar, in this order:
 
 1. **Today** (the page it opens on). How old the sales data is, then one line each for what needs a look, red first: SKUs selling less, pouches short against the PI, materials to buy, SKUs selling off the plan's split, and the sheet check. Each line opens the table where it can be acted on.
 2. **Daily sales tracker.** Their SKU by day grid, worked out from the raw sale lines.
-3. **Production plan.** Type a packet target, get the split by SKU, cases, January and February. Pouch shortfalls and off-plan SKUs are named in a line under the totals.
+3. **Production plan.** Type a packet target, get the split by SKU, cases, January and February. Pouch shortfalls and off-plan SKUs are named in a line under the totals. At the foot, **Shark Tank surge**: type the air date, and it shows extra packets by SKU, Blinkit stock to send before airing, the extra materials to order and pouches against the PI.
 4. **Raw material calculator.** Packets in, kilograms out, and one order table where the stock figure can be changed and the order follows.
 5. **Portal fetch.** A robot logs in to each portal, downloads the sales report and checks the file before it counts. The live log opens under Fetch now. Login code settings, the AWS panel and the reset sit in a folded **Setup and technical details** section; the reset asks before it runs.
 6. **Sheet check.** Drop in any of the three workbooks. Each formula cell is compared with a fresh calculation, and a layout review (**How your sheets are built**) says what in the sheet's build will cause errors later, with a cleaner layout to move to. The other tabs then run on the dropped files. If anything can be fixed, **Fix all** makes corrected copies and saves them to the Desktop.
@@ -30,7 +30,7 @@ Python 3.13, from `lickles-ops/`:
 python3.13 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m playwright install chromium
-.venv/bin/python test_ops.py         # 148 checks
+.venv/bin/python test_ops.py         # 165 checks
 .venv/bin/python server.py           # http://localhost:8700
 ```
 
@@ -48,6 +48,7 @@ Set `LICKLES_PASSWORD` to put a password in front of everything (user name `lick
 | `engine/tracker.py` | Raw sale lines to units and revenue per SKU per day. Revenue is MRP GMV minus brand fund, as in their sheet |
 | `engine/plan.py` | Sales share, cases per month, the largest-remainder split with their tie rule, ingredients, pouches |
 | `engine/materials.py` | The calculator, stock against need, the order list rounded up to 1 kg |
+| `engine/surge.py` | The Shark Tank surge planner: units a day over 14 days, surge demand at a multiple, extra packets in whole cases, Blinkit stock left by the air date and what to send |
 | `engine/status.py` | The red, yellow, green rules and their thresholds |
 | `engine/portal_files.py` | Readers for the Blinkit sales, Stock on Hand and PO files: header row, column names, checks |
 | `checks/audit.py` | The formula check. Finds every month block in the tracker itself and tags the findings Fix all can repair. `python -m checks.audit` prints a summary |
@@ -67,7 +68,7 @@ Set `LICKLES_PASSWORD` to put a password in front of everything (user name `lick
 | `config.py` | Settings from the environment, `.env`, then Parameter Store |
 | `cloud.py` | Private S3 storage, on AWS only |
 | `web/` | The page: plain HTML, CSS and JS |
-| `test_ops.py` | 148 checks. Every engine number is worked out a second way (pandas and DuckDB) |
+| `test_ops.py` | 165 checks. Every engine number is worked out a second way (pandas and DuckDB) |
 
 ## What the page shows while the robot works
 

@@ -593,5 +593,73 @@ out = _sp.run([sys.executable, "-c", "from store import STORE; print(len(STORE.h
 check("in real mode the app starts from every workbook row, so the first fetch starts after the tracker's last day",
       out[:1] == ["0"] and out[-1] == max(raw["date"]).isoformat(), str(out))
 
+print("\n14. Shark Tank surge planner (the multiple and surge days are assumptions, not a forecast)")
+from engine import surge as SG
+sg_today, sg_air = date(2026, 12, 24), date(2027, 1, 12)
+s14 = Store()
+G = V.surge_view(s14, sg_air, 5, 3, today=sg_today)
+w0 = s14.latest - _td(days=13)
+sql_units = dict(con.sql(f"select item_id, sum(qty_sold) from raw where date >= '{w0}' and date <= '{s14.latest}' group by 1").fetchall())
+check("units a day = DuckDB units over the last 14 days / 14, for every SKU",
+      all(close(r["per_day"], sql_units.get(r["item_id"], 0) / 14) for r in G["rows"]))
+cs = book.case_size
+check("extra packets = (multiple - 1) x units a day x surge days, rounded up to whole cases (exact fractions)",
+      all(r["extra_packets"] == math.ceil(Fraction(4 * 3 * sql_units.get(r["item_id"], 0), 14 * cs)) * cs for r in G["rows"]))
+check("the totals add up the SKU rows",
+      G["totals"]["extra_packets"] == sum(r["extra_packets"] for r in G["rows"]) and close(G["totals"]["surge_demand"], sum(r["surge_demand"] for r in G["rows"])))
+check("dates: 19 days to airing, stock at Blinkit by 9 Jan",
+      G["dates"]["days_to_air"] == 19 and G["dates"]["stock_by"] == "2027-01-09" and G["month"] == "jan")
+extra_by = {}
+for r in G["rows"]:
+    k = book.sku_by_name(r["name"]).key
+    extra_by[k] = extra_by.get(k, 0) + r["extra_packets"]
+alone = M.calculator(extra_by, book.recipes, book.pack_g, book.loss, True)
+mat = {(m["kind"], m["label"]): m for m in G["materials"]}
+check("extra oil = the calculator run on the extra packets alone",
+      close(mat[("oil", "Oil")]["extra_need"], alone["total"]["oil_kg"]))
+check("extra raw makhana and rice chips include the moisture loss, as the Calculator tab does",
+      close(mat[("raw_makhana", "Raw makhana")]["extra_need"], alone["purchase"]["makhana"])
+      and close(mat[("raw_rice", "Rice chips")]["extra_need"], alone["purchase"]["raw_rice_chips"]))
+check("extra seasoning = the calculator's seasoning for the extra packets",
+      close(sum(m["extra_need"] for m in G["materials"] if m["group"] == "seasoning"), alone["total"]["seasoning_kg"]))
+check("rice chips stay on hold (no stock figure in the sheet)", mat[("raw_rice", "Rice chips")]["hold"])
+check("every material's order with the surge is at least the plan-only order",
+      all(m["hold"] or m["order_after"] >= m["order_before"] for m in G["materials"]))
+check("pouches with the surge = plan packets + extra packets",
+      all(x["units"] == r["plan_packets"] + r["extra_packets"] for x, r in zip(G["packaging"]["rows"], G["rows"])))
+G1 = V.surge_view(s14, sg_air, 1, 3, today=sg_today)
+check("a multiple of 1 adds nothing", G1["totals"]["extra_packets"] == 0 and G1["materials"] == [])
+check("with no Stock on Hand file, nothing to send is guessed",
+      G["totals"]["send"] is None and all(r["status"]["colour"] == "grey" for r in G["rows"]))
+check("a February air date puts the extra in February",
+      V.surge_view(s14, date(2027, 2, 3), 5, 3, today=sg_today)["month"] == "feb")
+check("an air date outside the plan's two months is flagged",
+      not V.surge_view(s14, date(2027, 3, 3), 5, 3, today=sg_today)["in_plan_months"])
+def _surge_refused(**kw):
+    a = dict(air=sg_air, today=sg_today, multiple=5, surge_days=3); a.update(kw)
+    try:
+        SG.validate(a["air"], a["today"], a["multiple"], a["surge_days"])
+        return False
+    except SG.SurgeError:
+        return True
+check("a past air date, a multiple under 1, no date and 15 surge days are refused",
+      _surge_refused(air=date(2026, 12, 1)) and _surge_refused(multiple=0.5) and _surge_refused(air=None) and _surge_refused(surge_days=15))
+GS = V.surge_view(_st, sg_air, 5, 3, today=sg_today)
+stock_day = date.fromisoformat(_st.stock["when"][:10])
+held = _st.stock["rows"].assign(t=lambda d: d["frontend_qty"] + d["backend_qty"]).groupby("item_id")["t"].sum()
+okrows = []
+for r in GS["rows"]:
+    if r["item_id"] in held.index:
+        at = max(0.0, held[r["item_id"]] - r["per_day"] * (sg_air - stock_day).days)
+        okrows.append(close(r["at_air"], at) and r["send"] == math.ceil(round(max(0.0, r["surge_demand"] - at), 6)))
+    else:
+        okrows.append(r["at_air"] is None and r["status"]["colour"] == "grey")
+check("left by the air date = stock on hand - units a day x days to airing; to send = surge - that, rounded up",
+      all(okrows) and len(okrows) == len(book.skus))
+_sr = lambda at, per=10.0, surge=150.0: St.surge_stock({"per_day": per, "at_air": at, "on_hand": 1, "surge_demand": surge,
+                                                        "day_one": 50.0, "send": max(0, math.ceil(surge - at))}, 3)
+check("surge stock: covers the surge green, the first day only yellow, less red, no sales grey",
+      [_sr(150)["colour"], _sr(50)["colour"], _sr(49)["colour"], _sr(0, per=0)["colour"]] == ["green", "yellow", "red", "grey"])
+
 print(f"\n{PASSED} passed, {FAILED} failed")
 sys.exit(1 if FAILED else 0)

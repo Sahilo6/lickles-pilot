@@ -16,7 +16,7 @@
 </head>
 <body>
 <main>
-  <div class="crumb"><a href="index_adr.html">Lickles pilot · Architecture decisions</a></div>
+  <div class="crumb"><a href="0000-index.html">Lickles pilot · Architecture decisions</a></div>
   <h1>Builder notes</h1>
   <div class="warnbar">Not for the client. Do not open this page on a screen-share. The only link to it is at the bottom of the ADR index, under "For the builder".</div>
   <div class="oneline">The three ADR pages are the record of each decision and are safe to show the client.
@@ -28,7 +28,7 @@
     The demo's numbers did not change: ₹3.62 lakh in 18 alerts before the fetch, ₹2.33 lakh in 5 after, ₹1.85 lakh after "slot booked".</p>
 
   <div class="card done">
-    <h3>Done · The on-screen SQL now runs (ADR-0003, review finding 1)</h3>
+    <h3>Done · The on-screen SQL now runs (ADR-0001, review finding 1)</h3>
     <p>Each of the six answers is now built from the result of the query shown under it. The query runs in DuckDB, in memory,
       on the same tables the screens use (<code>lickles-demo/ask.py</code>). So "Every number above comes from this query, not from AI"
       (<code>web/app.js:306</code>) is literally true. The queries were corrected on the way:</p>
@@ -41,7 +41,7 @@
   </div>
 
   <div class="card done">
-    <h3>Done · File-reading bugs in <code>normalize.py</code> (ADR-0001, review findings 2 and 3)</h3>
+    <h3>Done · File-reading bugs in <code>normalize.py</code> (ADR-0003, review findings 2 and 3)</h3>
     <ul>
       <li>Two names for one city (Thane and Mumbai), or one row per dark store, are now added together, not dropped.
         Test: <code>test_two_names_for_one_city_are_added_not_dropped</code>.</li>
@@ -58,9 +58,9 @@
   </div>
 
   <div class="card done">
-    <h3>Done · The Alerts page says "at MRP" (ADR-0004, review finding 5)</h3>
+    <h3>Done · The Alerts page says "at MRP" (ADR-0002, review finding 5)</h3>
     <p>The total on Today reads "at risk today at MRP", and the note on the Alerts page (<code>web/index.html:144</code>) says ₹ at risk
-      is valued at MRP until real selling prices and platform margins are in. The values themselves are unchanged, as ADR-0004 proposes.</p>
+      is valued at MRP until real selling prices and platform margins are in. The values themselves are unchanged, as ADR-0002 proposes.</p>
   </div>
 
   <div class="card done">
@@ -71,7 +71,7 @@
   </div>
 
   <div class="card done">
-    <h3>Done · Deck slide 6 showed a "Database" box (ADR-0002)</h3>
+    <h3>Done · Deck slide 6 showed a "Database" box (old Google Sheet decision)</h3>
     <p>Slide 6 showed a "Database" box in the pilot flow while slide 7 showed a Google Sheet. Fixed on 19 Dec 2026: the box now reads
       "One combined table / Your data, your account", and its speaker notes say the table is a Google Sheet for the pilot and a database
       once it outgrows a sheet (<code>_source/build/deck.js</code> changed to match).</p>
@@ -87,48 +87,45 @@
   </div>
 
   <h2>Decided: the pilot runs on AWS. These still say Google</h2>
-  <p class="caption" style="margin-top:0">Sahil decided on 19 Dec 2026 (<a href="0001-automating-data-ingestion.html#pilot">how the pilot fits</a>). ADR-0002 is replaced and the ADR pages are updated.
-    The deck is updated (above). The rest of the sales material and the build plan below are not updated yet.</p>
+  <p class="caption" style="margin-top:0">Sahil decided on 19 Dec 2026 (<a href="0003-automating-data-ingestion.html#pilot">how the pilot fits</a>). The Google Sheet decision is dropped and the ADR pages are updated.
+    The deck, call prep, demo script and demo spec are updated. The build plan below is not: it is post-call material, best rewritten once the real exports are in.</p>
 
   <div class="card fix">
     <h3>To update: what comes after the pilot</h3>
-    <p>These describe what comes after the pilot, or point at the replaced pages.</p>
+    <p>These describe what comes after the pilot, or point at decisions that were dropped.</p>
     <ul>
-      <li><b>Build plan, database:</b> <code>_source/build-plan.md:141</code> and <code>:337</code> recommend Neon Postgres; ADR-0001 recommends Aurora on AWS.
+      <li><b>Build plan, database:</b> <code>_source/build-plan.md:141</code> and <code>:337</code> recommend Neon Postgres; ADR-0003 recommends Aurora on AWS.
         <code>:105</code> and <code>:145-146</code> (when to leave the Sheet) follow from that.</li>
-      <li><b>Build plan, dashboards:</b> <code>:143</code>, <code>:301</code>, <code>:310-313</code>, <code>:338</code>, <code>:432</code> use Looker Studio; the brief for ADR-0001 asks for dashboards on AWS.</li>
-      <li><b>Build plan, Month 1:</b> <code>:49-58</code> (everything lands in the drop folder), <code>:66</code> (codes read through the Gmail API), <code>:67</code> (15-minute wait for a code; ADR-0001 uses 30), <code>:150</code> (Gmail trigger),
+      <li><b>Build plan, dashboards:</b> <code>:143</code>, <code>:301</code>, <code>:310-313</code>, <code>:338</code>, <code>:432</code> use Looker Studio; the brief for ADR-0003 asks for dashboards on AWS.</li>
+      <li><b>Build plan, Month 1:</b> <code>:49-58</code> (everything lands in the drop folder), <code>:66</code> (codes read through the Gmail API), <code>:67</code> (15-minute wait for a code; ADR-0003 uses 30), <code>:150</code> (Gmail trigger),
         <code>:353-354</code> (backups), <code>:410</code> and <code>:413</code> (deliverables and hours; the hours do not include the upload page, the hash rules or the database).</li>
-      <li><b>Build plan, references:</b> <code>:4</code>, <code>:67</code>, <code>:151</code>, <code>:152</code>, <code>:336</code> name ADR-0005, now part of ADR-0001.</li>
-      <li><b>Call prep:</b> <code>_source/call-prep.md:194</code> "The database comes in when the data outgrows a sheet". Same point.</li>
     </ul>
   </div>
 
   <div class="card fix">
     <h3>To update: the pilot itself</h3>
     <ul>
-      <li><b>Call prep:</b> <code>_source/call-prep.md:39</code> (A1 point 4, ownership), <code>:114</code> ("built on Google Sheets ... in your own Google account"), <code>:117</code> (is our data safe), and
-        <code>:21</code>, <code>:38</code>, <code>:46</code>, <code>:47</code>, <code>:73</code>, <code>:123</code>, <code>:129</code>, <code>:172</code>, <code>:192</code>, <code>:194</code>. Then rebuild <code>Lickles_Call_Prep.pdf</code>.</li>
+      <li><b>Done · Call prep:</b> rewritten on 19 Dec 2026 for AWS. Page 1 is now the whole call on one page; the Google Sheet lines and the old architecture diagram are gone. Rebuilt as <code>call/Lickles_Call_Prep.pdf</code>.</li>
       <li><b>Build plan B6 and the pilot:</b> <code>_source/build-plan.md:17</code>, <code>:25</code>, <code>:49</code>, <code>:140</code>, <code>:150</code>, <code>:154-177</code> (Sheets in both directions, Apps Script), <code>:300</code>, <code>:335</code>, <code>:345</code>, <code>:353</code>, <code>:384</code>, <code>:385</code>, <code>:390</code></li>
-      <li><b>Demo spec:</b> <code>_source/demo-spec.md:29</code>, <code>:262</code>, <code>:308</code>.</li>
-      <li><b>Scope check:</b> the pilot now needs one plain results page. <code>CLAUDE.md</code> and <code>call-prep.md:73</code> say the dashboard is quoted separately, so keep this page to the combined view, alerts and production suggestion.</li>
+      <li><b>Done · Demo spec:</b> the three Google Sheet lines now say results page and AWS (19 Dec 2026).</li>
+      <li><b>Scope check:</b> the pilot now needs one plain results page. <code>CLAUDE.md</code> and the call prep ("Do not promise") say the dashboard is quoted separately, so keep this page to the combined view, alerts and production suggestion.</li>
     </ul>
   </div>
 
-  <h2>Build detail for ADR-0001</h2>
+  <h2>Build detail for ADR-0003</h2>
   <div class="card">
     <ul>
       <li><b>Two state machines.</b> "Platform pipeline" takes a platform, a day and optionally an S3 file, and does everything in section 3 of the page. "Morning run" is a Map that starts
         it once per platform and waits, then runs calculations and the message. Uploads and emailed files start the platform pipeline directly, then the same last step.</li>
       <li><b>Per-portal retry policy:</b> a Retry block is fixed for the whole state, so use a Wait and Choice loop that reads the tries and waits from that portal's settings.</li>
       <li><b>The code wait:</b> the browser session must stay open while it waits, so the robot's own Lambda holds the login and polls for the code, up to 10 minutes. The callback
-        (<code>waitForTaskToken</code>) is only for "ready?", before the login starts. The old 0005 drew fetch and wait as two Lambdas, which would lose the session. Its 15-minute Lambda limit is also out of date: it is 30 now.</li>
+        (<code>waitForTaskToken</code>) is only for "ready?", before the login starts. An earlier draft drew fetch and wait as two Lambdas, which would lose the session. Its 15-minute Lambda limit is also out of date: it is 30 now.</li>
       <li><b>S3 areas:</b> <code>fetched/</code>, <code>uploads/</code>, <code>email/</code>, <code>rejected/</code>. Only <code>uploads/</code> and <code>email/</code> raise the start event, so a fetched file does not start a second run. S3 events can arrive twice; the file hash covers that.</li>
       <li><b>Tables:</b> <code>files_ingested</code> (file_hash, platform, day, source, sent_by, status, reason), <code>daily_sales</code> (key: day, product, platform, city; values; row_hash; file_hash),
         <code>change_log</code>, <code>runs</code>, <code>products</code>, <code>platform_settings</code> (route, gate with the date of the written OK, tries, waits, on or off).</li>
       <li><b>Saving rows:</b> one transaction per file. Insert, on conflict on the key update only where <code>row_hash</code> differs, and write the old and new values to <code>change_log</code> in the same transaction.
         Hash after cleaning and after summing dark stores, or a change of layout will look like a change of data.</li>
-      <li><b>Differs from the demo:</b> <code>normalize.py</code> drops rows with an unknown product code and reports them. ADR-0001 keeps the whole file apart until the code is added to the product list, then runs it again. The demo has no date-range check.</li>
+      <li><b>Differs from the demo:</b> <code>normalize.py</code> drops rows with an unknown product code and reports them. ADR-0003 keeps the whole file apart until the code is added to the product list, then runs it again. The demo has no date-range check.</li>
       <li><b>Aurora:</b> PostgreSQL 17 (the Data API list for Mumbai did not show 18 on 19 Dec 2026). Min 0, max 2 ACU. Use the Data API, so no Lambda needs the VPC and there is no NAT gateway. Do not add RDS Proxy: it stops the pause. Data API replies are limited to 1 MiB.</li>
       <li><b>Web pages never wake the database:</b> the last step writes the results and the run history to S3 as JSON. API Gateway checks the Cognito login before serving them.</li>
       <li><b>SES:</b> a new account starts in the sandbox. Ask for production access early, and add the MX record for the subdomain.</li>
@@ -153,37 +150,21 @@
   <p class="caption" style="margin-top:0">If a decision changes, update every place listed so the pages and the material never disagree.</p>
 
   <div class="card">
-    <h3><a href="0001-automating-data-ingestion.html">0001 · Automating data ingestion</a></h3>
-    <ul>
-      <li><b>Status detail:</b> proposed. Running the pilot on AWS is decided. It replaces the old 0001, 0002 and 0005, kept in <code>replaced/</code>.
-        The route per portal stays "ask" until the client answers discovery question 9.</li>
-      <li><b>No longer the plan:</b> the pilot's Drive drop folder (old 0001) and the Google Sheet (old 0002).</li>
-      <li><b>Row count:</b> 5 platforms × 4 cities × about 8 SKUs × 365 days = 58,400 rows a year on sample sizes.</li>
-      <li><b>Brief:</b> <code>_source/PROMPT.md:84</code> asks for an orchestrator: "cron, serverless functions, Prefect, n8n. Recommend one".</li>
-      <li><b>Code:</b> the file checks in <code>lickles-demo/normalize.py</code> carry over, one reader per portal. The robot is
-        <code>lickles-demo/fetcher.py</code>, tested only against <code>lickles-demo/mock_portal.py</code>.</li>
-      <li><b>Call prep:</b> <code>_source/call-prep.md:71</code>, <code>:93</code> (discovery question 9), <code>:117</code>, <code>:129</code></li>
-      <li><b>Demo script:</b> <code>_source/demo-script.md:26</code>, <code>:67</code></li>
-      <li><b>Deck:</b> slide 6 (check mark 1); slide 7 (drop folder; fetch robot and secrets store in the "later" row); slide 7 speaker notes:
-        "a small server, set up in your name and quoted separately"</li>
-      <li><b>Build plan:</b> <code>_source/build-plan.md:45</code>, <code>:47</code>, <code>:67</code>, <code>:151</code>, <code>:152</code>, <code>:336</code>, <code>:494</code></li>
-    </ul>
-  </div>
-
-  <div class="card">
-    <h3><a href="0003-numbers-from-calculations-not-llm.html">0003 · Numbers from code, never an LLM</a></h3>
+    <h3><a href="0001-numbers-from-calculations-not-llm.html">0001 · Numbers from code, never an LLM</a></h3>
     <ul>
       <li><b>Status detail:</b> accepted. The on-screen SQL runs, and each answer is built from its result (see Fixes above).</li>
       <li><b>Code:</b> all numbers come from <code>lickles-demo/logic.py</code> and <code>lickles-demo/drivers.py</code>. The six fixed
         questions are in <code>lickles-demo/ask.py</code> (<code>ask.py:1-11</code> states the rule), run in DuckDB. No LLM, no API key.</li>
       <li><b>Page label:</b> <code>web/app.js:306</code>. <b>Demo script:</b> <code>_source/demo-script.md:56</code>, <code>:128</code></li>
       <li><b>Rules:</b> <code>CLAUDE.md</code> ("Every number comes from a calculation, never from an LLM")</li>
-      <li><b>Deck:</b> slide 6 (check mark 2); slide 7 ("No AI guesses")</li>
+      <li><b>Deck:</b> slide 6 (check mark 2); slide 15 (the whole decision); slide 12 ("Numbers only from your data")</li>
+      <li><b>Build plan:</b> B4 at <code>_source/build-plan.md:246-277</code>: the number check (<code>:267</code>), read-only role, morning and weekly summaries (<code>:254</code>, <code>:276</code>). Forecasting ladder and backtest in B3 (<code>:193</code>, <code>:233</code>).</li>
+      <li><b>No match:</b> when a typed question matches none of the six, <code>web/app.js:294-296</code> says the demo answers only those six.</li>
     </ul>
   </div>
 
   <div class="card">
-    <h3><a href="0004-money-at-risk-valued-at-mrp.html">0004 · ₹ at risk valued at MRP</a></h3>
+    <h3><a href="0002-money-at-risk-valued-at-mrp.html">0002 · ₹ at risk valued at MRP</a></h3>
     <ul>
       <li><b>Status detail:</b> proposed, waiting for Sahil or the client.</li>
       <li><b>Formulas in code:</b> out of stock <code>logic.py:147-148</code>; low stock <code>logic.py:152</code>;
@@ -192,7 +173,43 @@
         About ₹11k of the stock-out figure is money already lost.</li>
       <li><b>Expect the question:</b> a founder will ask how a single alert reaches ₹94,241. The answer is on the ADR page.</li>
       <li><b>Page:</b> the total on Today and <code>web/index.html:144</code> say "at MRP". <b>Demo script:</b> <code>_source/demo-script.md:14</code></li>
-      <li><b>Deck:</b> slide 4 screenshot (₹2.33 lakh; ₹94,241 on one alert); slide 9 (Month 2 "profit per pack")</li>
+      <li><b>Deck:</b> slide 4 screenshot (₹2.33 lakh; ₹94,241 on one alert); slide 7 ("at MRP"); slide 16 (the whole decision, with the ₹94,241 worked answer); slide 8 ("Profit per pack", where it grows)</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3><a href="0003-automating-data-ingestion.html">0003 · Automating data ingestion</a></h3>
+    <ul>
+      <li><b>Status detail:</b> proposed. Running the pilot on AWS is decided. It replaces three earlier pages (how data comes in, data in a Google Sheet, the automated morning run),
+        deleted on 19 Dec 2026. They are in git history.
+        The route per portal stays "ask" until the client answers discovery question 9.</li>
+      <li><b>No longer the plan:</b> the pilot's Drive drop folder and the Google Sheet.</li>
+      <li><b>Row count:</b> 5 platforms × 4 cities × about 8 SKUs × 365 days = 58,400 rows a year on sample sizes.</li>
+      <li><b>Brief:</b> <code>_source/PROMPT.md:84</code> asks for an orchestrator: "cron, serverless functions, Prefect, n8n. Recommend one".</li>
+      <li><b>Code:</b> the file checks in <code>lickles-demo/normalize.py</code> carry over, one reader per portal. The robot is
+        <code>lickles-demo/fetcher.py</code>, tested only against <code>lickles-demo/mock_portal.py</code>.</li>
+      <li><b>Call prep:</b> <code>_source/call-prep.md</code> section 3, question 9; section 4, "Is our data safe?" and "Can it pull the data from the portals by itself?"</li>
+      <li><b>Demo script:</b> <code>_source/demo-script.md:26</code>, <code>:67</code></li>
+      <li><b>Deck:</b> slide 6 (the three routes in, inside the client's AWS account); slide 12 (architecture); slide 13 (when one portal fails); slide 14 (the hash rule); slide 17 (cost and access)</li>
+      <li><b>Build plan:</b> <code>_source/build-plan.md:45</code>, <code>:47</code>, <code>:67</code>, <code>:151</code>, <code>:152</code>, <code>:336</code>, <code>:494</code></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3><a href="0005-ui-ux-design-spec.html">0005 · Screens and features, stage by stage</a></h3>
+    <ul>
+      <li><b>Status detail:</b> proposed, 19 Dec 2026. Waiting for the client's answers to Q04 (who uses the results), Q20 (back into the master tracker,
+        or the Excel download is enough), Q49 (PO status from the screen) and A39 (email or WhatsApp).</li>
+      <li><b>Source:</b> the Business BRD v0.1, requirements R01 to R18. It is <code>for-client/Lickles_Business_BRD.docx</code>.</li>
+      <li><b>Code:</b> built like the demo's <code>lickles-demo/web/</code> (plain HTML, CSS and JS, no build step), with the colours and type in
+        <code>lickles-demo/DESIGN.md</code>. The wireframes use the demo's sample figures.</li>
+      <li><b>Differs from the demo:</b> <code>lickles-demo/server.py</code> works out the numbers on every visit. The pilot pages read one ready-made
+        results file per day from S3, written by the morning run, and never wake the database.</li>
+      <li><b>Ties to the other decisions:</b> the page does no maths (ADR-0001); ₹ says "at MRP" (ADR-0002); uploads go to S3 and start the same checks,
+        all in the client's AWS account (ADR-0003).</li>
+      <li><b>Not measured yet:</b> results on screen in under 3 seconds on 4G is a design target.</li>
+      <li><b>Deck:</b> slide 7 redraws the two wireframes on the demo's after-fetch figures (₹2.33 lakh, 5 alerts, ₹94,241 top alert, Butter Garlic by 22 Dec), so it matches the demo the client sees at the end of the call. The wireframes on the 0005 page still show the before-fetch figures (₹3.62 lakh, ₹88,697). Both are sample data. If the page is updated, use the after-fetch set.</li>
+      <li><b>Not yet reflected in:</b> the build plan's dashboards still use Looker Studio (see "To update" above); 0005 keeps the dashboard as a later, optional stage.</li>
     </ul>
   </div>
 
@@ -200,10 +217,10 @@
   <div class="card">
     <ul>
       <li><b>Status words:</b> <b>Proposed</b> (written down, waiting for Sahil or the client), <b>Accepted</b> (in force),
-        <b>Replaced by ADR-NNNN</b> (moved to <code>replaced/</code>, kept for history, never deleted).</li>
+        <b>Replaced</b> (the old page is deleted, the new page takes over, and git keeps the history).</li>
       <li><b>One page per decision:</b> the problem, what was chosen, what was rejected and why, what follows.</li>
       <li><b>Client pages stay clean:</b> no code line references, no open fixes, sample figures labelled as sample data. Those details go on this page.</li>
-      <li><b>To add one:</b> copy an existing ADR page, take the next number (0006; 0002 and 0005 are used and replaced), add a card to <code>index_adr.html</code>
+      <li><b>To add one:</b> copy an existing ADR page, take the next free number (0006), add a card to <code>0000-index.html</code>
         (and a box in its diagram if it changes the flow), fix the pager links, and add its section here.</li>
       <li>Styles are in <code>adr.css</code>. Send or present the folder together, not one page.</li>
     </ul>

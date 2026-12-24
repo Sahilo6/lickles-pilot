@@ -47,7 +47,7 @@ These have to be done first. Until then you can practise, but nothing goes to th
    .venv/bin/python test_blog.py
    ```
 
-   The last line should end with `75 checks pass, 0 fail.` A few lines saying FAIL appear before that. They are expected, because some tests check that bad posts get blocked.
+   The last line should end with `118 checks pass, 0 fail.` A few lines saying FAIL appear before that. They are expected, because some tests check that bad posts get blocked.
 4. **Google sign-in.** Put the `client_secret.json` Sahil sends you (separately, never in a chat) into `lickles-blog/.secrets/`. Create the `.secrets` folder if it isn't there. Then run:
 
    ```
@@ -68,7 +68,7 @@ These have to be done first. Until then you can practise, but nothing goes to th
 
    Use 2 or 3. Never more than 3 at a time: Google pushes down sites that pour out lots of AI-written pages.
 2. **Read every post.** Claude gives you a preview file for each, such as `lickles-blog/preview/kids-tiffin-snack-ideas.html`. Open it in a browser and read it in full, using the checklist below. Ask Claude for changes in plain words ("make the intro shorter", "drop tip 4, nobody does that").
-3. **Send to Blogger.** When you are happy, tell Claude "push them". Claude runs the checker again and sends the posts to Blogger as drafts. If any post fails a check, nothing is sent. For each post it prints two things:
+3. **Send to Blogger.** When you are happy, tell Claude "push them". Claude runs the checker again and sends the posts as drafts to Blogger, and to WordPress if that is set up (`publish.py push`). If any post fails a check, nothing is sent. For each post it prints two things:
 
    ```
    Search description to paste in Blogger: ...
@@ -84,8 +84,19 @@ These have to be done first. Until then you can practise, but nothing goes to th
 5. **After publishing,** run this so the tool records the live links (later posts can then link to earlier ones):
 
    ```
-   cd lickles-blog && .venv/bin/python blogger.py status
+   cd lickles-blog && .venv/bin/python publish.py status
    ```
+6. **Copy to other platforms** once the Blogger post is live (next section).
+
+## Other platforms (after the Blogger post is live)
+
+- **WordPress:** if Lickles has a WordPress site, the drafts go there too with the same push. Setup is in `README.md`, 'Other platforms'.
+- **Medium, LinkedIn, Substack:** ask Claude to "export SLUG for medium" (or linkedin, substack). It writes a page in `lickles-blog/exports/` with steps at the top. Paste the article in, save it as a draft, and let the publisher press Publish. For Medium, the easiest way is Import a story with the live Blogger link.
+- After a copy goes live, tell Claude the link, or run `publish.py mark SLUG medium live https://...`, so the tracker knows.
+
+## The tracker
+
+`lickles-blog/TRACKER.md` lists every post: its pillar, the day it was written, whether it passes the checks, and where it is (draft or live) on Blogger, WordPress, Medium, LinkedIn, Substack and the demo blog. Below that are the topics still to write, by pillar. It rebuilds itself after every push, export or status. Open it any time to see where things stand.
 
 ## Checklist before you push
 
@@ -108,7 +119,7 @@ These have to be done first. Until then you can practise, but nothing goes to th
 
 ## Topics
 
-The topic list is `lickles-blog/topics.csv`, with 16 topics. The `status` column moves from `idea` to `drafted` to `pushed` to `live`. Some topics have dates in the `notes` column (Lohri posts by 5 Jan, Holi by mid Feb). Claude puts those first when their date is close. To add a topic, ask Claude. Each topic needs its own search phrase that no other post uses.
+The topic list is `lickles-blog/topics.csv`, with 25 topics in eight pillars: Everyday snacking, Recipes, Occasions, Makhana basics, New age, Global gourmet, Snack game of India and Non-veg flavours. The three non-veg topics wait on Lickles (the flavour's product name and link, and whether the pack is veg or non-veg). The `status` column moves from `idea` to `drafted` to `pushed` to `live`. Some topics have dates in the `notes` column (Lohri posts by 5 Jan, Holi by mid Feb). Claude puts those first when their date is close. To add a topic, ask Claude. Each topic needs its own search phrase that no other post uses.
 
 ## Rules
 

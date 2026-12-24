@@ -19,6 +19,9 @@ THRESHOLDS = {
     "cover_window_days": 14,   # recent sales = average units a day over the last 14 days
     "po_red_days": 3,          # an open PO expires within 3 days
     "po_yellow_days": 7,
+    "surge_multiple": 5,       # air date surge planner: demand on the surge days, as a multiple of normal
+    "surge_days": 3,           # days the surge lasts from the air date
+    "surge_stock_by_days": 3,  # stock should be at Blinkit this many days before airing
 }
 
 LEGEND = [
@@ -48,6 +51,11 @@ LEGEND = [
         ["red", "Expires soon", "The PO expires within 3 days."],
         ["yellow", "This week", "Expires within 7 days."],
         ["green", "Time left", "More than 7 days left."]]},
+    {"group": "Blinkit stock for the Shark Tank surge (proposed, for the client to confirm)", "rules": [
+        ["red", "Runs out on day one", "Stock left by the air date does not cover the first surge day."],
+        ["yellow", "Send more", "Covers the first day but not the whole surge."],
+        ["green", "Covered", "Covers every surge day."],
+        ["grey", "No figure", "No recent sales, or the SKU is not in the Stock on Hand file."]]},
 ]
 
 
@@ -132,3 +140,20 @@ def po_expiry(days_left: int) -> dict:
     if days_left <= t["po_yellow_days"]:
         return s("yellow", "This week", f"Expires in {days_left} days.")
     return s("green", "Time left", f"Expires in {days_left} days.")
+
+
+def surge_stock(row: dict, surge_days: int) -> dict:
+    """Blinkit stock left by the air date against the surge demand."""
+    if row["per_day"] <= 0:
+        return s("grey", "No recent sales", "No sales in the last 14 days, so the surge cannot be sized.")
+    if row["at_air"] is None:
+        return s("grey", "No stock figure", "Not in the Stock on Hand file." if row["on_hand"] is None and row.get("stock_loaded")
+                 else "Fetch Stock on Hand on Portal fetch to see what to send.")
+    if row["at_air"] >= row["surge_demand"] - 1e-9:
+        return s("green", "Covered", f"About {row['at_air']:,.0f} packets left by the air date, "
+                 f"{row['surge_demand']:,.0f} needed over {surge_days} days.")
+    if row["at_air"] >= row["day_one"] - 1e-9:
+        return s("yellow", "Send more", f"Lasts about {row['at_air'] / row['day_one']:,.1f} of the {surge_days} surge days. "
+                 f"Send {row['send']:,} packets.")
+    return s("red", "Runs out on day one", f"About {row['at_air']:,.0f} packets left by the air date, "
+             f"{row['day_one']:,.0f} needed on the first day. Send {row['send']:,} packets.")

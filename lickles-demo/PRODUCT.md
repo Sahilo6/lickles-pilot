@@ -24,7 +24,7 @@ The marketplace analytics tools she knows (1DigitalStack, GobbleCube) look outwa
 
 ## Operating Context
 
-- Live on a call, alongside a 9-slide deck (Lickles_Pilot_Deck.pptx) and a 4-minute run sheet (Lickles_Demo_Script.pdf).
+- Live on a call, alongside the proposal deck (call/Lickles_Proposal_Deck.pptx) and a 4-minute run sheet (call/Lickles_Demo_Script.pdf).
 - Runs locally on Sahil's Mac. Mock portals run on localhost; a Playwright robot logs in (password + OTP from a fake inbox), downloads, and checks each file.
 - Flow on the call: fetch from portals, then alerts, then production plan, then grow sales, then ask.
 

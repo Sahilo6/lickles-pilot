@@ -1,4 +1,4 @@
-// Speaker notes for deck slide 7 (system architecture), read by deck.js. Plain text, no em dashes.
+// Speaker notes for the system architecture slide (appendix, slide 12), read by deck.js. Plain text, no em dashes.
 module.exports = [
   "Skip this slide unless she, or someone technical, asks how it's built.",
   "This is the full product, not what the two-week pilot delivers. The bold words in each box say when that part arrives.",

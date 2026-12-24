@@ -54,3 +54,8 @@ for-client/rolls calculator- small pack.xlsx
 # Blog tool: Google sign-in secrets and local previews
 lickles-blog/.secrets/
 lickles-blog/preview/
+lickles-blog/exports/
+lickles-blog/tracker.csv.tmp
+
+# Press tool: rendered drafts hold facts that may be under embargo
+lickles-press/out/

@@ -35,19 +35,19 @@
 
       <!-- Column 2: how files arrive -->
       <text class="tl" x="250" y="34">1 · HOW FILES ARRIVE</text>
-      <a href="0001-automating-data-ingestion.html">
+      <a href="0003-automating-data-ingestion.html">
         <rect class="box-leaf" x="250" y="60" width="220" height="70" rx="10"/>
         <text class="tl" x="266" y="82">PILOT</text>
         <text class="t" x="266" y="102">Team uploads files</text>
         <text class="t" x="266" y="120">on a web page</text>
       </a>
-      <a href="0001-automating-data-ingestion.html">
+      <a href="0003-automating-data-ingestion.html">
         <rect class="box" x="250" y="150" width="220" height="70" rx="10"/>
         <text class="tl" x="266" y="172">MONTH 1, STEP 1</text>
         <text class="t" x="266" y="192">Portal emails a</text>
         <text class="t" x="266" y="210">scheduled report</text>
       </a>
-      <a href="0001-automating-data-ingestion.html">
+      <a href="0003-automating-data-ingestion.html">
         <rect class="box" x="250" y="240" width="220" height="70" rx="10"/>
         <text class="tl" x="266" y="262">MONTH 1, STEP 2</text>
         <text class="t" x="266" y="282">Fetch robot, one</text>
@@ -58,14 +58,14 @@
 
       <!-- Boundary -->
       <rect class="zone" x="510" y="60" width="580" height="300" rx="16"/>
-      <text class="tl" x="528" y="86">ALL INSIDE THE CLIENT'S OWN AWS ACCOUNT · ADR-0001</text>
+      <text class="tl" x="528" y="86">ALL INSIDE THE CLIENT'S OWN AWS ACCOUNT · ADR-0003</text>
 
       <path class="edge" d="M470 95 C505 95 505 180 538 180"/>
       <path class="edge" d="M470 185 L538 180"/>
       <path class="edge" d="M470 275 C505 275 505 180 538 180"/>
 
       <!-- Column 3: check -->
-      <a href="0001-automating-data-ingestion.html">
+      <a href="0003-automating-data-ingestion.html">
         <rect class="box-dark" x="540" y="135" width="170" height="90" rx="10"/>
         <text class="t tw c" x="625" y="164">2 · Check</text>
         <text class="t tw c" x="625" y="183">every file</text>
@@ -79,56 +79,58 @@
       <!-- Column 4: calculations -->
       <path class="edge-ok" d="M710 180 L768 180"/>
       <text class="tl c" x="739" y="170">ok</text>
-      <a href="0003-numbers-from-calculations-not-llm.html">
+      <a href="0001-numbers-from-calculations-not-llm.html">
         <rect class="box-leaf" x="770" y="135" width="150" height="90" rx="10"/>
         <text class="t c" x="845" y="160">3 · Calculations</text>
         <text class="ts c" x="845" y="182">in code, no AI guess</text>
-        <text class="ts c" x="845" y="204">ADR-0003</text>
+        <text class="ts c" x="845" y="204">ADR-0001</text>
       </a>
-      <a href="0004-money-at-risk-valued-at-mrp.html">
+      <a href="0002-money-at-risk-valued-at-mrp.html">
         <rect class="box-tur" x="770" y="250" width="150" height="56" rx="10"/>
         <text class="t c" x="845" y="274">₹ at MRP for now</text>
-        <text class="ts c" x="845" y="294">ADR-0004</text>
+        <text class="ts c" x="845" y="294">ADR-0002</text>
       </a>
       <path class="edge-soft" d="M845 250 L845 227"/>
 
       <!-- Column 5: outputs -->
       <path class="edge" d="M920 165 L955 145"/>
       <path class="edge" d="M920 195 L955 230"/>
-      <a href="0001-automating-data-ingestion.html">
+      <a href="0005-ui-ux-design-spec.html">
         <rect class="box-leaf" x="957" y="110" width="120" height="72" rx="10"/>
         <text class="t c" x="1017" y="136">4 · Results</text>
         <text class="t c" x="1017" y="154">page</text>
-        <text class="ts c" x="1017" y="173">login needed</text>
+        <text class="ts c" x="1017" y="173">ADR-0005</text>
       </a>
-      <rect class="box" x="957" y="202" width="120" height="58" rx="10"/>
-      <text class="t c" x="1017" y="227">Morning</text>
-      <text class="t c" x="1017" y="246">message</text>
+      <a href="0005-ui-ux-design-spec.html">
+        <rect class="box" x="957" y="202" width="120" height="58" rx="10"/>
+        <text class="t c" x="1017" y="227">Morning</text>
+        <text class="t c" x="1017" y="246">message</text>
+      </a>
     </svg>
     <div class="caption">Read left to right. The green dashed line is the client's own AWS account, from the first day of the pilot.</div>
   </div>
 
-  <h2>The three decisions</h2>
+  <h2>The four decisions</h2>
   <div class="grid">
-    <a class="tile warn" href="0001-automating-data-ingestion.html" style="text-decoration:none;color:inherit">
-      <b>0001 · Automating data ingestion</b>The product target: AWS collects, checks and saves every portal's file at 07:00. The pilot starts on the same system, with an upload page.
-      <div class="caption"><span class="chip proposed">Proposed</span> <span class="chip accepted">Pilot on AWS: decided</span></div></a>
-    <a class="tile yes" href="0003-numbers-from-calculations-not-llm.html" style="text-decoration:none;color:inherit">
-      <b>0003 · Numbers from code, never an LLM</b>Code computes every figure. A model, if added later, only writes the words.
+    <a class="tile yes" href="0001-numbers-from-calculations-not-llm.html" style="text-decoration:none;color:inherit">
+      <b>0001 · Numbers from code, never an LLM</b>Code computes every figure. A model, if added later, only writes the words.
       <div class="caption"><span class="chip accepted">Accepted</span></div></a>
-    <a class="tile warn" href="0004-money-at-risk-valued-at-mrp.html" style="text-decoration:none;color:inherit">
-      <b>0004 · ₹ at risk valued at MRP</b>Simple and good for ranking. Switches to what Lickles receives once real margins arrive.
+    <a class="tile warn" href="0002-money-at-risk-valued-at-mrp.html" style="text-decoration:none;color:inherit">
+      <b>0002 · ₹ at risk valued at MRP</b>Simple and good for ranking. Switches to what Lickles receives once real margins arrive.
+      <div class="caption"><span class="chip proposed">Proposed</span></div></a>
+    <a class="tile warn" href="0003-automating-data-ingestion.html" style="text-decoration:none;color:inherit">
+      <b>0003 · Automating data ingestion</b>The product target: AWS collects, checks and saves every portal's file at 07:00. The pilot starts on the same system, with an upload page.
+      <div class="caption"><span class="chip proposed">Proposed</span> <span class="chip accepted">Pilot on AWS: decided</span></div></a>
+    <a class="tile warn" href="0005-ui-ux-design-spec.html" style="text-decoration:none;color:inherit">
+      <b>0005 · Screens and features, stage by stage</b>The pilot is two pages and one email: Results, Files and the morning message. Each later stage adds screens to the same app.
       <div class="caption"><span class="chip proposed">Proposed</span></div></a>
   </div>
 
-  <p class="src">Replaced by 0001, kept for history: <a href="replaced/0001-how-data-comes-in.html">0001 How data comes in</a>,
-    <a href="replaced/0002-pilot-data-in-client-google-sheet.html">0002 Data in the client's Google Sheet</a> and
-    <a href="replaced/0005-orchestration-eventbridge-step-functions.html">0005 The automated morning run</a>.</p>
   <p class="src">All figures shown are from made-up sample data.</p>
 
   <h2>For the builder</h2>
   <div class="grid">
-    <a class="tile info" href="builder-notes.html" style="text-decoration:none;color:inherit">
+    <a class="tile info" href="0004-builder-notes.html" style="text-decoration:none;color:inherit">
       <b>Builder notes · not for the client</b>Fixes (none open), what still says Google Sheet, where each decision appears in the code, deck and call prep, and how to add a new decision.
       Do not open it on a screen-share.</a>
   </div>

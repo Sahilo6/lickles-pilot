@@ -109,6 +109,16 @@ def api_plan(target: int | None = None, case_size: int | None = None, through: s
     return _json(V.plan_view(STORE, target, case_size, _date(through)))
 
 
+@app.get("/api/surge")
+def api_surge(air: str | None = None, multiple: float | None = None, days: int | None = None):
+    """The air date surge planner on the Plan tab."""
+    from engine.surge import SurgeError
+    try:
+        return _json(V.surge_view(STORE, _date(air), multiple, days))
+    except SurgeError as e:
+        raise HTTPException(400, str(e))
+
+
 @app.post("/api/materials")
 def api_materials(body: dict = Body(default={})):
     mode = body.get("mode", "plan")

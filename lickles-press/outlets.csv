@@ -1,0 +1,22 @@
+outlet,type,section,route,route_source,angle,send_at,status,coverage_url,notes
+Inc42,startup,"Startups, D2C",editor@inc42.com,https://inc42.com/contact/,Founder story after the episode; quick commerce snack brand,T+1,ready,,"Contact page names this address for startup stories. Also a form at https://inc42.com/startup-submission/. Skip their paid Booster Packages: free route only."
+YourStory,startup,"Startups, women founders",,https://yourstory.com/contact-us,Founder journey; woman-led food brand,T+1,to-check,,"The contact page form is for partnerships, not stories. Find the current story route on yourstory.com before sending."
+Entrackr,startup,"Funding, startups",,https://entrackr.com/authors,Only if there is a deal: the deal and the brand,T+1,to-check,,"Mostly funding news. The authors page lists reporters by beat; pick the one who covers consumer or D2C."
+The Better India,startup,Positive founder stories,,https://thebetterindia.com/,Founder journey from the hometown,T+7,to-check,,"Their press release option sits under Advertise and may be paid. Look for the free story route on their contact page."
+Moneycontrol,startup,Startups,,,Founder story after the episode,T+1,to-check,,
+Mint,startup,"Companies, startups",,,"Quick commerce brands, with Lickles as one example",T+7,to-check,,
+Indian Startup News,shark-tank,Shark Tank India episode coverage,,,Accurate names and photos on the night,T-7,to-check,,"Covered Season 5 snack brands (for example a protein snack pitch). Send the embargoed press kit only if the contract allows."
+SMEStreet,shark-tank,Shark Tank India brand features,,,Accurate names and photos on the night,T-7,to-check,,Ran Season 5 brand features.
+LocalSamosa,shark-tank,Weekly Shark Tank India recaps,,,Accurate names and photos for the week's recap,T-7,to-check,,Ran a weekly recap through Season 5.
+Curly Tales,shark-tank,Food and drink startups from the show,,https://curlytales.com/,Food brand from this season's episodes,T+1,to-check,,"Ran a Season 5 round-up of food and drink startups from the show. Also a food outlet for the samples pitch."
+Filmibeat,shark-tank,Episode previews,,,What the episode is about,T-7,to-check,,Writes day-of previews of episodes.
+afaqs,trade,Marketing,,,What a Shark Tank appearance does for a young brand,T+30,to-check,,Has written on whether brands gain from the show.
+ETRetail,trade,"D2C, quick commerce",,,Building a snack brand on quick commerce apps,any,to-check,,
+Storyboard18,trade,Brand marketing,,,The launch plan around the episode,T+30,to-check,,
+Indian Retailer,trade,Food and grocery,,,Quick commerce as the first channel,any,to-check,,
+FnB News,trade,Food industry,,,New snack products and flavours,any,to-check,,
+Slurrp,food,Snacks and recipes,,,Samples for a snack round-up,any,to-check,,
+Femina,food,Food and lifestyle,,,Samples for a snack round-up; woman founder,any,to-check,,
+Founder's hometown paper,regional,City pages,,,Hometown founder on Shark Tank India,T+1,to-check,,"Fill in once founders.0.hometown is known: the city edition of a national daily and the main Hindi or regional daily."
+Founder's current city paper,regional,City pages,,,Local brand on Shark Tank India,T+1,to-check,,Fill in once company.city is known.
+"Lists that rank makhana and snack brands",listicle,Best-of lists,,,Ask to be considered in the next update; offer samples,any,to-check,,"Search Google and Bing for best makhana brands in India and healthy snack brands India. Add one row per article that ranks, with the author's page as route_source. These lists feed AI answers."

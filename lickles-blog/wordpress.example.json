@@ -1,0 +1,5 @@
+{
+  "site": "https://YOUR-SITE.com",
+  "user": "the WordPress username that will own the drafts (role: Author or Editor)",
+  "app_password": "made in WordPress: Users, Profile, Application Passwords. Not the login password."
+}

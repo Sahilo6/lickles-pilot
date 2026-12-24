@@ -95,6 +95,9 @@ main { max-width: 1344px; margin: 0 auto; padding: 24px 32px 64px; outline: none
 .note { color: var(--muted); font-size: 14px; margin-top: 12px; }
 .notes { margin: 14px 0 0 18px; color: var(--muted); font-size: 14px; }
 .notes li + li { margin-top: 3px; }
+.sub-h { font-size: 15px; font-weight: 800; color: var(--ink); margin: 24px 0 8px; }
+#surge-out .alert-lines { margin-top: 14px; }
+@media (max-width: 640px) { #surge-out td.name small { display: none; } }
 
 /* ---------- buttons, pills, inputs ---------- */
 .btn {

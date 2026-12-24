@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ADR-0001. Automating data ingestion</title>
+<title>ADR-0003. Automating data ingestion</title>
 <link rel="stylesheet" href="adr.css">
 </head>
 <body>
@@ -13,8 +13,8 @@
   <marker id="arr-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E0482B"/></marker>
 </defs></svg>
 <main>
-  <div class="crumb"><a href="index_adr.html">Lickles pilot · Architecture decisions</a></div>
-  <h1><span class="num">0001</span> Automating data ingestion</h1>
+  <div class="crumb"><a href="0000-index.html">Lickles pilot · Architecture decisions</a></div>
+  <h1><span class="num">0003</span> Automating data ingestion</h1>
   <div class="meta"><span class="chip proposed">Proposed</span><span class="chip accepted">Pilot on AWS: decided</span><span>The product target</span><span>19 Dec 2026</span></div>
   <div class="oneline">Every morning at <b>07:00 IST</b> AWS collects yesterday's report from each portal, checks it and saves it. <b>Nobody downloads anything.</b>
     If one portal fails, the others go through and a person gets an email with a link to upload that one file. Cost: <b>about ₹800 a month</b>, before tax.</div>
@@ -557,10 +557,8 @@
     <li><b>Layouts will change.</b> The check catches it the same morning, the file is kept apart, and only that portal's reader needs a fix.</li>
   </ul>
 
-  <nav class="pager"><a href="index_adr.html">← Overview</a><a href="0003-numbers-from-calculations-not-llm.html">0003 Numbers from code →</a></nav>
-  <p class="src">Replaces <a href="replaced/0001-how-data-comes-in.html">0001 How data comes in</a>,
-    <a href="replaced/0002-pilot-data-in-client-google-sheet.html">0002 Data in the client's Google Sheet</a> and <a href="replaced/0005-orchestration-eventbridge-step-functions.html">0005 The automated morning run</a>, all kept for history.
-    AWS features checked 19 Dec 2026 on AWS's own pages:
+  <nav class="pager"><a href="0002-money-at-risk-valued-at-mrp.html">← 0002 ₹ valued at MRP</a><a href="0005-ui-ux-design-spec.html">0005 Screens and features →</a></nav>
+  <p class="src">AWS features checked 19 Dec 2026 on AWS's own pages:
     <a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html">Aurora auto-pause</a>,
     <a href="https://aws.amazon.com/blogs/database/dsql-sql-dialect-how-amazon-aurora-dsql-differs-from-single-instance-postgresql/">DSQL and PostgreSQL extensions</a>,
     <a href="https://docs.aws.amazon.com/aurora-dsql/latest/userguide/CHAP_quotas.html">DSQL limits</a>,

@@ -15,6 +15,9 @@ from types import SimpleNamespace
 import blog
 import blogger
 import check
+import platforms
+import publish
+import track
 
 PASSED = FAILED = 0
 
@@ -294,15 +297,192 @@ with tempfile.TemporaryDirectory() as tmp:
     finally:
         blog.BRAND_FILE, blog.POSTS_DIR, blog.TOPICS_FILE, blogger.BLOG_FILE = saved
 
-print("\n10. The real files in this folder")
+print("\n10. platforms.py: WordPress drafts only")
+
+
+class FakeWP:
+    """Stands in for a WordPress site. Records every call; has no way to publish."""
+
+    def __init__(self):
+        self.store, self.calls, self.next_id = {}, [], 100
+
+    def __call__(self, method, url, body=None):
+        self.calls.append((method, url, copy.deepcopy(body)))
+        tail = url.split("/wp-json/wp/v2/posts", 1)[1]
+        pid = tail.strip("/").split("?")[0]
+        if method == "GET":
+            return (200, dict(self.store[pid])) if pid in self.store else (404, {"code": "rest_post_invalid_id"})
+        if method == "POST" and not pid:
+            self.next_id += 1
+            pid = str(self.next_id)
+            self.store[pid] = dict(body, id=int(pid), link=f"https://wp.example/?p={pid}")
+            return 201, dict(self.store[pid])
+        if method == "POST" and pid in self.store:
+            self.store[pid].update(body)
+            return 200, dict(self.store[pid])
+        return 404, {"code": "rest_post_invalid_id"}
+
+
+wp_fake = FakeWP()
+wp = platforms.WordPress({"site": "https://wp.example/", "user": "u", "app_password": "p"}, send=wp_fake)
+action, pid, state, _ = wp.push(good, "<p>hi</p>")
+ok("WordPress: first push creates a draft", action == "created" and state == "draft" and len(wp_fake.store) == 1)
+sent = wp_fake.calls[-1][2]
+ok("WordPress: sends slug, excerpt and status draft",
+   sent["slug"] == good.slug and sent["excerpt"] == good.meta["meta_description"] and sent["status"] == "draft")
+action, pid2, state, _ = wp.push(good, "<p>hi again</p>", pid)
+ok("WordPress: second push updates the same draft", action == "updated" and pid2 == pid and len(wp_fake.store) == 1)
+ok("WordPress: every write asks for draft, never publish",
+   all(b.get("status") == "draft" for m, _, b in wp_fake.calls if m == "POST"))
+wp_fake.store[pid]["status"] = "publish"
+before = len(wp_fake.calls)
+try:
+    wp.push(good, "<p>x</p>", pid)
+    refused = False
+except platforms.PushRefused:
+    refused = True
+ok("WordPress: a published post is left alone", refused and all(m == "GET" for m, _, _ in wp_fake.calls[before:]))
+for st in ("future", "private", "pending"):
+    wp_fake.store[pid]["status"] = st
+    try:
+        wp.push(good, "<p>x</p>", pid)
+        ok(f"WordPress: refuses a '{st}' post", False)
+    except platforms.PushRefused:
+        ok(f"WordPress: refuses a '{st}' post", True)
+action, pid3, _, _ = wp.push(good, "<p>x</p>", "999")
+ok("WordPress: a draft deleted there is made again", action == "created" and pid3 != "999")
+try:
+    platforms.WordPress({"site": "http://wp.example", "user": "u", "app_password": "p"}, send=wp_fake)
+    ok("WordPress: refuses a site without https", False)
+except platforms.PlatformError:
+    ok("WordPress: refuses a site without https", True)
+try:
+    platforms.WordPress({"site": "https://wp.example", "user": "u", "app_password": "p"},
+                        send=lambda *a, **k: (401, {"message": "Sorry, you are not allowed"})).push(good, "x")
+    ok("WordPress: a refusal is reported, not hidden", False)
+except platforms.PlatformError as err:
+    ok("WordPress: a refusal is reported, not hidden", "401" in str(err))
+ok("WordPress: refresh says deleted for a missing post", wp.refresh("12345") == ("deleted", ""))
+ok("platforms.py has no publish function", not any("publish" in n.lower() for n in dir(platforms.WordPress)))
+
+print("\n11. platforms.py: exports and the home link")
+for name in platforms.EXPORTS:
+    page = platforms.export_page(good, "<p>body</p>", name)
+    ok(f"export for {name} says draft and holds the article",
+       "draft" in page.lower() and "<p>body</p>" in page and "<script" not in page)
+try:
+    platforms.export_page(good, "x", "myspace")
+    ok("export refuses an unknown platform", False)
+except platforms.PlatformError:
+    ok("export refuses an unknown platform", True)
+ok("home note is empty until the Blogger post is live", platforms.home_note(BRAND, {"url": ""}) == "")
+note = platforms.home_note(dict(BRAND, blog_name="Snack Notes"), {"url": "https://b.example/p.html"})
+ok("home note links the live Blogger post", 'href="https://b.example/p.html"' in note and "Snack Notes" in note)
+
+print("\n12. track.py: the ledger and TRACKER.md")
+rows = []
+track.upsert(rows, "a-post", "wordpress", "draft", remote_id="7", on="2026-12-24")
+track.upsert(rows, "a-post", "wordpress", "live", url="https://wp.example/a", on="2026-12-30")
+r = track.find(rows, "a-post", "wordpress")
+ok("upsert keeps one row and the first date", len(rows) == 1 and r["first_date"] == "2026-12-24"
+   and r["last_date"] == "2026-12-30" and r["remote_id"] == "7" and r["state"] == "live", r)
+for bad_args in (("a-post", "myspace", "draft"), ("a-post", "medium", "published")):
+    try:
+        track.upsert(rows, *bad_args)
+        ok(f"upsert refuses {bad_args[1:]}", False)
+    except ValueError:
+        ok(f"upsert refuses {bad_args[1:]}", True)
+with tempfile.TemporaryDirectory() as tmp:
+    path = Path(tmp) / "tracker.csv"
+    track.save_ledger(rows, path)
+    ok("ledger saves and loads", track.load_ledger(path) == rows)
+ok("check_state: url-only problems mean ready",
+   track.check_state(["product 'makhana' has no url in brand.md yet (fill it)"]) == "ready, needs product links")
+ok("check_state: other problems mean fails", track.check_state(["x", "y"]) == "fails (2)")
+tops = topics_for(good.slug)
+tops[good.slug].update(pillar="Everyday", blogger_id="B9", status="live", url="https://b.example/g.html")
+tops["idea-one"] = {c: "" for c in blog.TOPIC_COLUMNS} | {"slug": "idea-one", "target_phrase": "idea one",
+                                                          "status": "idea", "pillar": "Non-veg flavours",
+                                                          "notes": "Waits on Lickles: x"}
+led = []
+track.upsert(led, good.slug, "written", "written", on="2026-12-20")
+track.upsert(led, good.slug, "medium", "exported", on="2026-12-21")
+track.upsert(led, good.slug, "demo", "draft", on="2026-12-21")
+md = track.build(BRAND, {good.slug: good}, tops, led, on="2026-12-24")
+ok("tracker lists the post with its pillar and date", good.meta["title"] in md and "| Everyday | 2026-12-20 |" in md, md)
+ok("tracker links a live Blogger post", "[live](https://b.example/g.html)" in md)
+ok("tracker shows the Medium export and demo draft", "exported" in md and "Demo blog" in md)
+ok("tracker counts live posts, not the demo blog", "**Live somewhere:** 1" in md)
+ok("tracker lists ideas by pillar and flags waits", "**Non-veg flavours**" in md and "idea one (waits on Lickles)" in md)
+
+print("\n13. publish.py: push, export and mark on temporary files")
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp)
+    (tmp / "posts").mkdir()
+    (tmp / "brand.md").write_text("---\n" + json.dumps(BRAND) + "\n---\nguide\n", encoding="utf-8")
+    (tmp / "posts" / f"{good.slug}.md").write_text("---\n" + json.dumps(good.meta) + "\n---\n" + good.body,
+                                                   encoding="utf-8")
+    blog.save_topics(topics_for(good.slug), tmp / "topics.csv")
+    (tmp / "wordpress.json").write_text(json.dumps({"site": "https://wp.example", "user": "u",
+                                                    "app_password": "p"}), encoding="utf-8")
+    saved = (blog.BRAND_FILE, blog.POSTS_DIR, blog.TOPICS_FILE, platforms.WORDPRESS_FILE, platforms.EXPORTS_DIR,
+             track.LEDGER_FILE, track.TRACKER_FILE)
+    blog.BRAND_FILE, blog.POSTS_DIR, blog.TOPICS_FILE = tmp / "brand.md", tmp / "posts", tmp / "topics.csv"
+    platforms.WORDPRESS_FILE, platforms.EXPORTS_DIR = tmp / "wordpress.json", tmp / "exports"
+    track.LEDGER_FILE, track.TRACKER_FILE = tmp / "tracker.csv", tmp / "TRACKER.md"
+    try:
+        fake = FakeWP()
+        code = publish.cmd_push(SimpleNamespace(slugs=[good.slug], to="wordpress", no_jsonld=False), wp_send=fake)
+        row = track.find(track.load_ledger(), good.slug, "wordpress")
+        ok("publish push: WordPress draft recorded in the ledger", code == 0 and row and row["state"] == "draft"
+           and row["remote_id"], row)
+        ok("publish push: no FAQ script sent to WordPress",
+           "<script" not in next(b for m, _, b in fake.calls if m == "POST")["content"])
+        code = publish.cmd_push(SimpleNamespace(slugs=[good.slug], to="wordpress", no_jsonld=False), wp_send=fake)
+        ok("publish push: second push updates, no copy", code == 0 and len(fake.store) == 1)
+        ok("publish push: TRACKER.md is rebuilt", (tmp / "TRACKER.md").exists()
+           and good.meta["title"] in (tmp / "TRACKER.md").read_text(encoding="utf-8"))
+        code = publish.cmd_export(SimpleNamespace(slugs=[good.slug], to="medium,substack"))
+        ok("publish export: writes one page per platform", code == 0 and (tmp / "exports/medium" / f"{good.slug}.html").exists()
+           and (tmp / "exports/substack" / f"{good.slug}.html").exists())
+        ok("publish export: recorded as exported",
+           track.find(track.load_ledger(), good.slug, "medium")["state"] == "exported")
+        code = publish.cmd_mark(SimpleNamespace(slug=good.slug, platform="medium", state="live",
+                                                url="https://medium.com/@x/p"))
+        ok("publish mark: records a live link", code == 0
+           and track.find(track.load_ledger(), good.slug, "medium")["url"] == "https://medium.com/@x/p")
+        publish.cmd_export(SimpleNamespace(slugs=[good.slug], to="medium"))
+        ok("publish export again does not undo 'live'",
+           track.find(track.load_ledger(), good.slug, "medium")["state"] == "live")
+        ok("publish mark: refuses a link that is not a url",
+           publish.cmd_mark(SimpleNamespace(slug=good.slug, platform="medium", state="live", url="medium")) == 1)
+        ok("publish mark: refuses Blogger (it is tracked from topics.csv)",
+           publish.cmd_mark(SimpleNamespace(slug=good.slug, platform="blogger", state="live", url=None)) == 1)
+        fake.store[row["remote_id"]]["status"] = "publish"
+        publish.cmd_status(SimpleNamespace(), wp_send=fake)
+        ok("publish status: a published WordPress post is recorded as live",
+           track.find(track.load_ledger(), good.slug, "wordpress")["state"] == "live")
+        bad = dict(good.meta, title="Weight loss desk snack ideas")
+        (tmp / "posts" / f"{good.slug}.md").write_text("---\n" + json.dumps(bad) + "\n---\n" + good.body,
+                                                       encoding="utf-8")
+        fake2 = FakeWP()
+        code = publish.cmd_push(SimpleNamespace(slugs=[good.slug], to="wordpress", no_jsonld=False), wp_send=fake2)
+        ok("publish push: a post that fails the checks goes nowhere", code == 1 and fake2.calls == [])
+    finally:
+        (blog.BRAND_FILE, blog.POSTS_DIR, blog.TOPICS_FILE, platforms.WORDPRESS_FILE, platforms.EXPORTS_DIR,
+         track.LEDGER_FILE, track.TRACKER_FILE) = saved
+
+print("\n14. The real files in this folder")
 real_brand = blog.load_brand()
 real_topics = blog.load_topics()
 real_posts = blog.load_posts()
 ok("brand.md loads with products and banned words", real_brand["products"] and len(real_brand["banned"]) > 20)
 ok("every topics.csv status is known", all(r["status"] in blog.STATUSES for r in real_topics.values()),
    [r["status"] for r in real_topics.values()])
-ok("every topics.csv product is in brand.md",
-   all(r["product_to_link"] in real_brand["products"] for r in real_topics.values()))
+ok("every topics.csv product is in brand.md (or empty while it waits on Lickles)",
+   all(r["product_to_link"] in real_brand["products"]
+       or (not r["product_to_link"] and "waits on lickles" in r["notes"].lower()) for r in real_topics.values()))
+ok("every topics.csv row has a pillar", all(r["pillar"] for r in real_topics.values()))
 ok("target phrases in topics.csv are unique",
    len({blog.norm(r["target_phrase"]) for r in real_topics.values()}) == len(real_topics))
 ok("every post has a topics.csv row", all(s in real_topics for s in real_posts))

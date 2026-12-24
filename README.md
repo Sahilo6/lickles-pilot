@@ -266,7 +266,7 @@ Serverless, so nothing runs all day. Prices checked 19 Dec 2026 for Mumbai, befo
 | One full morning run, five portals | $0.21 | ₹20 |
 | **Month: idle + 30 runs** | **$8.58** | **₹793** |
 
-This is the AWS bill, not the build fee. It covers ingestion, the database and the calculations. It does not cover the Ask stage or new forecast models. The full breakdown is in [ADR 0001](docs/adr/0001-automating-data-ingestion.html).
+This is the AWS bill, not the build fee. It covers ingestion, the database and the calculations. It does not cover the Ask stage or new forecast models. The full breakdown is in [ADR 0003](docs/adr/0003-automating-data-ingestion.html).
 
 ### Why these choices
 
@@ -276,11 +276,11 @@ This is the AWS bill, not the build fee. It covers ingestion, the database and t
 | Database | Aurora PostgreSQL Serverless v2, pauses to zero | RDS (pays all day), DSQL (no extensions for search later), DynamoDB (no joins or totals), S3 + Athena (clumsy for small daily fixes) |
 | Forecast | Weekday average, run on Lambda | A heavier model only if it beats the average on the client's own past weeks. No always-on SageMaker endpoint |
 | Ingestion route | First that works: API or SFTP, then emailed report, then robot, with the upload page always there | Assuming any portal has an API. Nobody has confirmed one yet |
-| Money at risk | Valued at MRP | See [ADR 0004](docs/adr/0004-money-at-risk-valued-at-mrp.html) |
+| Money at risk | Valued at MRP | See [ADR 0002](docs/adr/0002-money-at-risk-valued-at-mrp.html) |
 
 The trade-off with Aurora: the first query after a pause waits about 15 seconds. The 07:00 job does not mind, and web pages read ready-made results, so people never wait.
 
-Full decision records, with diagrams, are in [docs/adr/](docs/adr/index_adr.html) (HTML, open locally in a browser).
+Full decision records, with diagrams, are in [docs/adr/](docs/adr/0000-index.html) (HTML, open locally in a browser).
 
 ## Roadmap
 
@@ -353,18 +353,26 @@ There is no database server, no LLM and no API key in the demo. More in [lickles
 
 ```
 .
-├── CLAUDE.md                  Project overview, status, rules, which file to read
-├── lickles-demo/              The demo web app (see its README)
+├── call/                          Open on the call
+│   ├── Lickles_Call_Prep.pdf      Page 1 is the whole call; the rest is backup
+│   ├── Lickles_Proposal_Deck.pptx    10 slides (demo last) plus an appendix from the ADRs
+│   ├── Lickles_Deck_Script.pdf    What to say on each slide, with timings
+│   └── Lickles_Demo_Script.pdf    The 4-minute demo, click by click, with plan B
+├── for-client/                    Sent to the client after the call
+│   ├── Lickles_Pilot_Note_DRAFT.pdf   One-page pilot note, blanks filled in after the call
+│   └── Lickles_Business_BRD.docx  Requirements, assumptions and design questions
+├── reference/                     Background reading, not for the call
+│   └── Lickles_Cost_Optimisation_Research.pdf
 ├── docs/
-│   ├── adr/                   Architecture decision records, HTML with diagrams
-│   └── images/                Images used in this README
-├── _source/                   Text and scripts behind the PDFs and the deck
-│   ├── build-plan.md          The build plan after the first call
-│   ├── call-prep.md           Positioning, questions, objections, pilot offer
-│   ├── demo-spec.md           Build spec for the demo
-│   └── build/                 Deck and PDF build scripts, AWS icons
-├── Lickles_Pilot_Deck.pptx    The 9-slide pitch deck
-└── Lickles_*.pdf              Call prep, demo script, cost research
+│   ├── adr/                       Architecture decisions, HTML with diagrams (start at 0000-index.html)
+│   └── images/                    Images used in this README
+├── lickles-demo/                  The demo web app (see its README)
+├── _source/                       Text and scripts behind the PDFs and the deck
+│   ├── call-prep.md, demo-script.md, pilot-note.md, cost-optimisation.md
+│   ├── build-plan.md              The build plan after the call
+│   ├── demo-spec.md               Build spec for the demo
+│   └── build/                     Deck and PDF build scripts, AWS icons
+└── CLAUDE.md                      Project overview, status, rules, which file to read
 ```
 
 ## Ground rules

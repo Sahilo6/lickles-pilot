@@ -9,6 +9,7 @@ import config
 from engine import materials as M
 from engine import plan as P
 from engine import status as St
+from engine import surge as SG
 from engine import tracker as T
 from store import Store
 
@@ -158,6 +159,21 @@ def plan_view(store: Store, target: int | None = None, case_size: int | None = N
     return a
 
 
+def _plan_by_flavour(store: Store, pv: dict, extra: dict[str, dict[str, int]] | None = None) -> list[dict]:
+    """The plan's packets as the calculator wants them: per flavour, chips and makhana, by month.
+    extra: {SKU name: {month: packets}} added on top, for the surge planner."""
+    b = store.book
+    flavours = [r["flavour"] for r in b.recipes["chips"]]
+    per = {f: {"flavour": f, "jan_chips": 0, "jan_makhana": 0, "feb_chips": 0, "feb_makhana": 0} for f in flavours}
+    for r in pv["rows"]:
+        fl, product = b.sku_by_name(r["name"]).key
+        per[fl][f"jan_{product}"] += r["jan"]
+        per[fl][f"feb_{product}"] += r["feb"]
+        for month, n in ((extra or {}).get(r["name"]) or {}).items():
+            per[fl][f"{month}_{product}"] += n
+    return [per[f] for f in flavours]
+
+
 STOCK_KEYS = {"seasoning": "seasoning", "chip_rolls": "chip_roll", "makhana_rolls": "makhana_roll"}
 
 
@@ -185,12 +201,7 @@ def materials_view(store: Store, mode: str = "plan", packets: dict | None = None
     flavours = [r["flavour"] for r in b.recipes["chips"]]
     if mode == "plan":
         pv = plan_view(store, target=target, through=through)
-        per = {f: {"flavour": f, "jan_chips": 0, "jan_makhana": 0, "feb_chips": 0, "feb_makhana": 0} for f in flavours}
-        for r in pv["rows"]:
-            fl, product = b.sku_by_name(r["name"]).key
-            per[fl][f"jan_{product}"] += r["jan"]
-            per[fl][f"feb_{product}"] += r["feb"]
-        plan = [per[f] for f in flavours]
+        plan = _plan_by_flavour(store, pv)
         source = {"mode": "plan", "target": pv["target"], "through": pv["through"]}
     else:
         packets = packets or {}
@@ -237,5 +248,84 @@ def materials_view(store: Store, mode: str = "plan", packets: dict | None = None
             "Recipes, stock and the 147 pouches per kg come from your Raw material calculator workbook.",
             "Rice chips use the potato chip recipes for now, as your sheet says. Confirm with the manufacturer.",
             "No buffer, supplier minimum or stock in transit is included, as in your sheet.",
+        ],
+    }
+
+
+def surge_view(store: Store, air: date | None, multiple: float | None = None, surge_days: int | None = None,
+               today: date | None = None) -> dict:
+    """The air date surge planner on the Plan tab. Blinkit only: it is the one app with daily sales here."""
+    b = store.book
+    th = St.THRESHOLDS
+    today = today or date.today()
+    multiple = float(multiple if multiple is not None else th["surge_multiple"])
+    surge_days = int(surge_days if surge_days is not None else th["surge_days"])
+    SG.validate(air, today, multiple, surge_days)
+    win = th["cover_window_days"]
+    r0 = store.latest - timedelta(days=win - 1)
+    recent = T.units_by_sku(store.rows, r0, store.latest)
+
+    pv = plan_view(store)
+    skus = [{"item_id": b.sku_by_name(r["name"]).item_id, "label": r["label"], "name": r["name"],
+             "recent_units": recent.get(b.sku_by_name(r["name"]).item_id, 0)} for r in pv["rows"]]
+    stock = stock_date = None
+    if store.stock:
+        g = store.stock["rows"].groupby("item_id")
+        stock = {int(k): int(v["frontend_qty"].sum() + v["backend_qty"].sum()) for k, v in g}
+        stock_date = date.fromisoformat(store.stock["when"][:10])
+    rows = SG.sku_rows(skus, win, multiple, surge_days, b.case_size, air, stock, stock_date)
+    for r in rows:
+        r["stock_loaded"] = stock is not None
+        r["status"] = St.surge_stock(r, surge_days)
+        r["plan_packets"] = next(p["packets"] for p in pv["rows"] if p["name"] == r["name"])
+
+    # Materials and pouches: the plan as it stands, then the plan with the extra packets.
+    month = SG.month_of(air)
+    extra = {r["name"]: {month: r["extra_packets"]} for r in rows if r["extra_packets"]}
+    st = b.stock
+    before = M.stock_and_purchases(_plan_by_flavour(store, pv), b.recipes, st, b.pack_g, b.loss)
+    after = M.stock_and_purchases(_plan_by_flavour(store, pv, extra), b.recipes, st, b.pack_g, b.loss)
+    o_before, o_after = M.what_to_order(before, active_only=False), M.what_to_order(after, active_only=False)
+    materials = []
+    for group in ("raw", "seasoning", "chip_rolls", "makhana_rolls"):
+        for ob, oa in zip(o_before[group], o_after[group]):
+            if oa["need"] - ob["need"] <= 1e-9:
+                continue
+            line = next(l for g in ("seasoning", "chip_rolls", "makhana_rolls", "other") for l in after[g]
+                        if l["label"] == oa["label"] and l.get("kind") == oa["kind"])
+            materials.append({"label": oa["label"], "kind": oa["kind"], "group": group,
+                              "need_before": ob["need"], "need_after": oa["need"], "extra_need": oa["need"] - ob["need"],
+                              "stock": oa["stock"], "hold": oa["hold"],
+                              "order_before": ob["order"], "order_after": oa["order"],
+                              "extra_order": None if oa["hold"] else oa["order"] - ob["order"],
+                              "status": St.stock(line)})
+    with_extra = [(r["name"], r["plan_packets"] + r["extra_packets"]) for r in rows]
+    pk = P.packaging(with_extra, b.pi_kg, b.pi_yield)
+    pk_before = {x["name"]: x for x in P.packaging([(r["name"], r["plan_packets"]) for r in rows], b.pi_kg, b.pi_yield)["rows"]}
+    for x, r in zip(pk["rows"], rows):
+        x["label"] = r["label"]
+        x["extra"] = r["extra_packets"]
+        x["status"] = St.pouches(x)
+        x["status_before"] = St.pouches(pk_before[x["name"]])
+
+    return {
+        "inputs": {"air": _d(air), "multiple": multiple, "surge_days": surge_days, "case_size": b.case_size,
+                   "stock_by_days": th["surge_stock_by_days"]},
+        "dates": {k: (_d(v) if isinstance(v, date) else v)
+                  for k, v in SG.dates(air, today, th["surge_stock_by_days"]).items()},
+        "window": {"from": _d(r0), "to": _d(store.latest), "days": win},
+        "data_age_days": (today - store.latest).days,
+        "stock_file": None if not store.stock else {"when": store.stock["when"], "file": store.stock["file"]},
+        "month": month, "month_name": "February" if month == "feb" else "January",
+        "in_plan_months": air.month in (1, 2),
+        "rows": rows, "totals": SG.totals(rows),
+        "plan_packets": pv["packets"],
+        "materials": materials, "packaging": pk,
+        "notes": [
+            f"The {multiple:g} times multiple and {surge_days} surge days are assumptions to agree with you, not a forecast.",
+            "Sales are Blinkit only, the one app with daily sales in this app. Instamart and Zepto need their own stock on top.",
+            "Stock at airing assumes sales carry on at the recent rate until the air date.",
+            "Batch sizes, lead times and dark store splits are yours to set. Stock should be at Blinkit "
+            f"{th['surge_stock_by_days']} days before airing.",
         ],
     }

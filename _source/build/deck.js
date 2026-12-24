@@ -1,5 +1,6 @@
-// Builds Lickles_Pilot_Deck.pptx (9 slides). Content from call-prep A5,
-// with the sample figures taken from the working demo.
+// Builds Lickles_Proposal_Deck.pptx: 10 slides for the call (the live demo at 10), then a 7-slide appendix (11-17)
+// for "how is it built?". Slides 6, 7 and 12-17 carry the decisions in docs/adr/ (diagrams redrawn natively). Sample figures come from the
+// working demo, after the fetch.
 // Run: NODE_PATH=<dir with pptxgenjs> node deck.js <out.pptx> <skill apply_theme.js>
 const pptxgen = require("pptxgenjs");
 const OUT = process.argv[2];
@@ -19,11 +20,11 @@ const THEME = {
 const pres = new pptxgen();
 pres.layout = "LAYOUT_16x9"; // 10 x 5.625
 pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
-pres.title = "2-week pilot proposal";
+pres.title = "Proposal for Lickles";
 pres.author = "Sahil Sadhwani";
 const C = pres.SchemeColor;
 
-const FOOT = "Pilot proposal for Lickles  |  Dec 2026";
+const FOOT = "Proposal for Lickles  |  Dec 2026";
 function layout(name, bg, titleColor, footColor) {
   pres.defineSlideMaster({
     title: name,
@@ -44,6 +45,10 @@ const T = (slide, text, o) => slide.addText(text, { isTextBox: true, margin: 0, 
 const box = (slide, o) => slide.addShape(pres.shapes.ROUNDED_RECTANGLE, { rectRadius: 0.08, line: { type: "none" }, ...o });
 const arrow = (slide, x, y, w, color) =>
   slide.addShape(pres.shapes.LINE, { x, y, w, h: 0, line: { color, width: 2, endArrowType: "triangle" } });
+// Arrow from (x1, y1) to (x2, y2), with x2 >= x1.
+const seg = (slide, x1, y1, x2, y2, color) =>
+  slide.addShape(pres.shapes.LINE, { x: x1, y: Math.min(y1, y2), w: x2 - x1, h: Math.abs(y2 - y1), flipV: y2 < y1,
+    line: { color, width: 1.5, endArrowType: "triangle" } });
 const dot = (slide, x, y, d, fill, label, color) => {
   slide.addShape(pres.shapes.OVAL, { x, y, w: d, h: d, fill: { color: fill }, line: { type: "none" } });
   if (label) T(slide, label, { x, y, w: d, h: d, align: "center", valign: "middle", bold: true, fontSize: 14, color });
@@ -142,7 +147,7 @@ pres.addSection({ title: "The problem" });
   s.addNotes(
     "Do not attack 1DigitalStack or GobbleCube. Say they are good at the left box.\n\n" +
     "Ask: what do they give you on the right box? If 1DigitalStack already gives you a combined dashboard, " +
-    "why is someone still pasting CSVs into the tracker? Listen. The answer decides the pilot scope.");
+    "why is someone still pasting CSVs into the tracker? Listen. The answer decides where we start.");
 }
 
 // ---------------- 4. What I build ----------------
@@ -172,15 +177,13 @@ pres.addSection({ title: "The solution" });
     { text: b, options: { color: C.background1, breakLine: i < msg.length - 1 } },
   ]), { x: 5.7, y: 1.72, w: 3.6, h: 2.65, valign: "top", fontSize: 12, paraSpaceAfter: 7 });
   s.addNotes(
-    "Switch to the browser here (http://localhost:8600, Today tab) and run the 4-minute script in " +
-    "Lickles_Demo_Script.pdf, then come back to slide 5.\n\n" +
-    "The beat to land: Today starts at 3.62 lakh rupees at risk in 18 alerts, on data up to the 17th. Fetch yesterday's files, " +
-    "click See today, and stay quiet while the total counts down to 2.33 lakh in 5 alerts. Yesterday's files show 14 shelves " +
-    "were restocked, so those alerts closed by themselves; what's left still needs a person.\n\n" +
-    "If she asks for the dashboard itself: 'Yes, later. For two weeks the same numbers go on a plain results page, in an " +
-    "AWS account in your name, and onto your phone, so we prove them on your data first. The dashboard is a separate, " +
-    "fixed quote after that.'\n\n" +
-    "If the demo fails, this slide is the fallback: the screenshot is the app, and the morning message is what lands on " +
+    "Twenty seconds. Don't switch to the browser here: the live demo comes at the end, on slide 10.\n\n" +
+    "Say: 'This is the app, on sample data: money at risk first, ranked, one click to act. On the right is the message that lands " +
+    "on your phone every morning. You'll see it working at the end.'\n\n" +
+    "If she asks for the dashboard itself: 'Yes. We start with the same numbers on a plain results page, in an AWS account " +
+    "in your name, and on your phone, so we prove them on your data first. The dashboard reads from the same calculations, " +
+    "so it is added later without rebuilding anything.'\n\n" +
+    "If the demo fails at the end, come back to this slide: the screenshot is the app, and the morning message is what lands on " +
     "your phone at 10 am, built from your own files.");
 }
 
@@ -216,67 +219,350 @@ pres.addSection({ title: "The solution" });
       fontFace: THEME.headFontFace });
     T(s, small, { x: 6.25, y: y + 0.52, w: 3.1, h: 0.48, fontSize: 11, valign: "top", color: C.text1 });
   });
-  T(s, "Made-up sample data. The pilot measures these on your own sales, then tests one change in one city.",
+  T(s, "Made-up sample data. On your data we measure these first, then test one change in one city.",
     { x: 0.5, y: 4.8, w: 9, h: 0.3, fontSize: 12, italic: true, color: C.accent4 });
   s.addNotes(
     "You said: if your product shows at the top of the search, it sells. This is that idea, measured.\n\n" +
     "On the sample data, being in the top 2 results sells 46% more than a normal day. A stockout costs twice: " +
     "the days you're out, and about 16% lower sales for the five days after while rank recovers.\n\n" +
-    "In the demo this is the Grow sales tab. Its what-if turns this into money: ads or a discount, shown as profit per pack after the platform's " +
+    "In the demo at the end, this is the Grow sales tab. Its what-if turns this into money: ads or a discount, shown as profit per pack after the platform's " +
     "margin and your cost to make, not just extra units. A 10% discount can sell more packs and still lose money.\n\n" +
     "Be clear the numbers are planted in made-up data. On her data the first job is to measure them, and the honest " +
-    "check is a test: change one city for two weeks, keep a similar city as the control.\n\n" +
+    "check is a test: change one city for a few weeks, keep a similar city as the control.\n\n" +
     "Ask: where do you see search rank and ad spend by city today, and can it be exported daily? " +
     "What does a pack cost you to make, and what margin does each platform take?");
 }
 
-// ---------------- 6. How it works ----------------
+// ---------------- 6. How it works (from ADR index: the whole picture on one page) ----------------
 {
   const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "The solution" });
   s.addText("How it works", { placeholder: "title" });
-  const col = (x, w, items, fill, color, y0 = 1.25, h = 2.6) => {
-    const n = items.length, gap = 0.12, bh = (h - gap * (n - 1)) / n;
-    items.forEach((t, i) => {
-      const y = y0 + i * (bh + gap);
-      box(s, { x, y, w, h: bh, fill: { color: fill }, objectName: t.replace(/\n/g, " ") });
-      T(s, t, { x: x + 0.08, y, w: w - 0.16, h: bh, align: "center", valign: "middle", fontSize: 13, color, bold: i === -1 });
-    });
-  };
-  col(0.5, 1.6, ["Portal exports", "Warehouse stock\nand batches", "POs and invoices"], C.background2, C.text2);
-  arrow(s, 2.15, 2.55, 0.35, THEME.colors.accent4);
-  col(2.55, 1.5, ["Check, clean, combine\n\nOne code per product"], C.accent2, C.background1);
-  arrow(s, 4.1, 2.55, 0.35, THEME.colors.accent4);
-  col(4.5, 1.4, ["One database\n\nIn your own AWS account"], C.text2, C.background1);
-  arrow(s, 5.95, 2.55, 0.35, THEME.colors.accent4);
-  col(6.35, 1.5, ["Forecast and rules\n\nAlerts and production suggestion"], C.accent1, C.background1);
-  arrow(s, 7.9, 2.55, 0.35, THEME.colors.accent4);
-  col(8.3, 1.2, ["Results page", "Morning message", "Dashboard\n(later)"], C.background2, C.text2);
-  const notes = [
-    "Pilot: your team uploads the files, no portal passwords. Later: reports come in by themselves, with your OK",
-    "Every number comes from a calculation, never from an AI guess",
+  const GREY = THEME.colors.accent4;
+  const label = (text, x, y, w, color = C.accent4) =>
+    T(s, text, { x, y, w, h: 0.22, fontSize: 9, bold: true, color, charSpacing: 0.5 });
+
+  // Portals
+  label("YOUR FIVE PORTALS", 0.5, 1.2, 1.6);
+  const plats = ["Blinkit", "Swiggy Instamart", "Zepto", "Flipkart Minutes", "BB Now"];
+  plats.forEach((p, i) => {
+    const y = 1.5 + i * 0.46;
+    box(s, { x: 0.5, y, w: 1.45, h: 0.36, fill: { color: C.background2 }, objectName: `portal ${p}` });
+    T(s, p, { x: 0.5, y, w: 1.45, h: 0.36, align: "center", valign: "middle", fontSize: 11, bold: true, color: C.text2 });
+  });
+
+  // How files arrive
+  label("HOW FILES ARRIVE", 2.35, 1.2, 1.9);
+  const routes = [
+    ["TO START", "Your team uploads the files on a web page", true],
+    ["NEXT", "Portals email a scheduled report", false],
+    ["NEXT", "Fetch robot, one portal at a time, with your OK", false],
   ];
-  notes.forEach((t, i) => {
-    const y = 4.1 + i * 0.42;
-    dot(s, 0.5, y + 0.03, 0.28, C.accent2, "✓", C.background1);
-    T(s, t, { x: 0.95, y, w: 8.5, h: 0.34, valign: "middle" });
+  const RY = (i) => 1.5 + i * 0.79;
+  routes.forEach(([when, what, now], i) => {
+    const y = RY(i);
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 2.35, y, w: 1.9, h: 0.66, rectRadius: 0.08,
+      fill: { color: now ? C.accent2 : C.background1 },
+      line: now ? { type: "none" } : { color: GREY, width: 1, dashType: "dash" }, objectName: `route ${i + 1}` });
+    T(s, [
+      { text: when, options: { bold: true, fontSize: 9, color: now ? C.accent3 : C.accent1, breakLine: true } },
+      { text: what, options: { fontSize: 11, color: now ? C.background1 : C.text2 } },
+    ], { x: 2.47, y, w: 1.7, h: 0.66, valign: "middle", lineSpacingMultiple: 0.95 });
+    seg(s, 1.97, 2.42, 2.33, y + 0.33, GREY);
+  });
+  T(s, "Same checks for all three", { x: 2.35, y: 3.9, w: 1.9, h: 0.25, fontSize: 10, italic: true, color: C.accent4 });
+
+  // Everything after arrival sits in the client's AWS account
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 4.45, y: 1.2, w: 5.05, h: 2.98, rectRadius: 0.1, fill: { color: C.background1 },
+    line: { color: THEME.colors.accent2, width: 1.5, dashType: "dash" }, objectName: "client AWS account boundary" });
+  label("ALL INSIDE YOUR OWN AWS ACCOUNT, MUMBAI", 4.6, 1.3, 4.5, C.accent2);
+  routes.forEach((r, i) => seg(s, 4.27, RY(i) + 0.33, 4.63, 2.42, GREY));
+
+  const node = (x, y, w, h, head, sub, fill, ink, subInk, line) => {
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.08, fill: { color: fill },
+      line: line || { type: "none" }, objectName: head });
+    T(s, [
+      { text: head, options: { bold: true, fontSize: 12, color: ink, breakLine: !!sub } },
+      ...(sub ? [{ text: sub, options: { fontSize: 9.5, color: subInk } }] : []),
+    ], { x: x + 0.08, y, w: w - 0.16, h, align: "center", valign: "middle", lineSpacingMultiple: 0.95 });
+  };
+  node(4.65, 1.95, 1.4, 0.95, "Check every file", "columns, dates, product codes", C.text2, C.background1, C.accent5);
+  node(4.65, 3.25, 1.4, 0.7, "Bad file kept out", "the last good one stays", C.background1, C.accent1, C.text1,
+    { color: THEME.colors.accent1, width: 1.25 });
+  s.addShape(pres.shapes.LINE, { x: 5.35, y: 2.92, w: 0, h: 0.31, line: { color: THEME.colors.accent1, width: 1.5, dashType: "dash", endArrowType: "triangle" } });
+
+  node(6.4, 1.95, 1.45, 0.95, "Calculations in code", "no AI guess", C.background2, C.text2, C.text1,
+    { color: THEME.colors.accent2, width: 1.25 });
+  arrow(s, 6.07, 2.42, 0.31, GREY);
+  T(s, "ok", { x: 6.07, y: 2.17, w: 0.31, h: 0.2, align: "center", fontSize: 9, bold: true, color: C.accent2 });
+  node(6.4, 3.25, 1.45, 0.7, "₹ at MRP for now", "until your real margins", C.background1, C.accent6, C.text1,
+    { color: THEME.colors.accent3, width: 1.25 });
+  s.addShape(pres.shapes.LINE, { x: 7.12, y: 2.92, w: 0, h: 0.31, flipV: true, line: { color: THEME.colors.accent3, width: 1.5, dashType: "dash", beginArrowType: "triangle" } });
+
+  node(8.2, 1.62, 1.15, 0.62, "Results page", null, C.background1, C.text2, null, { color: THEME.colors.accent2, width: 1.25 });
+  node(8.2, 2.6, 1.15, 0.62, "Morning message", null, C.background1, C.text2, null, { color: THEME.colors.accent2, width: 1.25 });
+  seg(s, 7.87, 2.42, 8.18, 1.93, GREY);
+  seg(s, 7.87, 2.42, 8.18, 2.91, GREY);
+
+  // Three promises
+  const ticks = ["No portal passwords to start", "Every number from a calculation", "A file sent twice counts once"];
+  ticks.forEach((t, i) => {
+    const x = 0.5 + i * 3.05;
+    dot(s, x, 4.45, 0.3, C.accent2, "✓", C.background1);
+    T(s, t, { x: x + 0.42, y: 4.4, w: 2.55, h: 0.4, valign: "middle", fontSize: 13 });
   });
   s.addNotes(
-    "1. Your portal exports, warehouse stock and PO list all go into one place.\n" +
-    "2. Each file is checked and cleaned, and every platform's product code is matched to one Lickles code.\n" +
-    "3. Clean rows go into one database, in an AWS account in your name, in Mumbai. You own it from the first day of the pilot.\n" +
-    "4. Ordinary maths, not AI guesswork, estimates demand, raises the alerts and suggests what to produce.\n" +
-    "5. Your team sees it on a plain results page and in a morning message; later they can ask questions in plain language.\n\n" +
-    "In the pilot your team still downloads the files and uploads them on a web page. Everything after the upload is the real " +
-    "system: the checks, the database, the alerts. The dashboard from the demo and the assistant are not built in the pilot. " +
-    "Both read from the same calculations, so they can be added later without rebuilding anything. Say so if asked.\n" +
-    "Automatic collection from the portals comes after the pilot: an emailed report wherever a portal can send one, then the fetch " +
-    "robot you saw in the demo, only with your OK and a check of each portal's terms, one portal at a time. " +
-    "Logins and OTPs are stored encrypted in your AWS account, never in the code.");
+    "Read it left to right.\n" +
+    "1. Files come from your five portals. At the start your team uploads them on a web page, the same downloads as today. " +
+    "Next, portals that can email a scheduled report send it, and the fetch robot handles the rest, one portal at a time, only with your written OK.\n" +
+    "2. Everything inside the green dashed line sits in an AWS account in your name, in Mumbai, from the first day.\n" +
+    "3. Every file is checked: columns, dates, product codes. A bad file is kept out and named; the last good one stays.\n" +
+    "4. Plain code does the maths: alerts, money at risk, the production suggestion. No AI guesses a number. " +
+    "Money at risk is valued at MRP until we have your real selling prices and margins.\n" +
+    "5. Your team sees it on a results page and in a morning message.\n\n" +
+    "The dashboard from the demo and typed questions come later. Both read from the same calculations, so they can be added later without rebuilding anything.\n\n" +
+    "If someone asks how it's built, the appendix starts at slide 11.");
 }
 
-// ---------------- 7. System architecture ----------------
+// ---------------- 7. What lands every morning (from ADR-0005: wireframes) ----------------
 {
   const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "The solution" });
+  s.addText("What lands every morning", { placeholder: "title" });
+  const PY = 1.15, PH = 3.88, PW = 2.4;
+  const phone = (x, name) =>
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: PY, w: PW, h: PH, rectRadius: 0.22, fill: { color: C.background1 },
+      line: { color: THEME.colors.accent5, width: 2.5 }, objectName: `${name} wireframe` });
+  const t = (text, x, y, w, h, o = {}) => T(s, text, { x, y, w, h, fontSize: 8, valign: "middle", ...o });
+  const pill = (x, y, w, h, fill, line) => s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.05,
+    fill: { color: fill }, line: line || { type: "none" } });
+
+  // Results page
+  {
+    const x = 0.5, ix = x + 0.15, iw = PW - 0.3;
+    phone(x, "Results page");
+    t("LICKLES · RESULTS", ix, 1.3, iw, 0.17, { bold: true, color: C.accent2 });
+    t("Files", ix, 1.3, iw, 0.17, { align: "right", color: C.accent2 });
+    t("Sat 19 Dec · as of 09:42", ix, 1.46, iw, 0.16, { color: C.accent4 });
+    pill(ix, 1.66, iw, 0.21, C.background2);
+    t("✓ 5 of 5 portals in", ix + 0.08, 1.66, iw - 0.1, 0.21, { bold: true, color: C.accent2 });
+    t("₹2.33 lakh", ix, 1.9, iw, 0.38, { fontSize: 22, bold: true, color: C.text2, fontFace: THEME.headFontFace });
+    t("at risk today, at MRP · 5 alerts", ix, 2.27, iw, 0.17, { color: C.accent4 });
+    const alerts = [
+      ["OUT OF STOCK", "₹94,241", "Peri Peri Popped Lotus Seeds", "Blinkit · Bengaluru → Pause ads, dispatch BLK-2291", C.accent1],
+      ["NEAR EXPIRY", "₹59,400", "Brown Rice Chips, Truffle", "Warehouse · B-0917 → Push to fastest platform", C.accent6],
+      ["PO AT RISK", "₹47,520", "Brown Rice Chips, Schezwan", "Instamart · Mumbai → Book the slot today", C.accent6],
+    ];
+    alerts.forEach(([type, rs, prod, act, col], i) => {
+      const y = 2.5 + i * 0.56;
+      pill(ix, y, iw, 0.5, C.background1, { color: THEME.colors.accent5, width: 0.75 });
+      t(type, ix + 0.07, y + 0.03, 1.2, 0.15, { bold: true, fontSize: 7.5, color: col });
+      t(rs, ix + 0.07, y + 0.03, iw - 0.14, 0.15, { bold: true, align: "right", color: C.text1 });
+      t(prod, ix + 0.07, y + 0.18, iw - 0.14, 0.15, { bold: true, color: C.text1 });
+      t(act, ix + 0.07, y + 0.33, iw - 0.1, 0.15, { fontSize: 7, color: C.accent2 });
+    });
+    t("THIS WEEK'S PRODUCTION", ix, 4.2, iw, 0.15, { bold: true, fontSize: 7.5, color: C.accent2 });
+    [["Peri Peri: 2 batches", "start by 24 Dec"], ["Butter Garlic: 2 batches", "start by 22 Dec"]].forEach(([a, b], i) => {
+      t(a, ix, 4.36 + i * 0.16, iw, 0.16, { bold: true, color: C.text1 });
+      t(b, ix, 4.36 + i * 0.16, iw, 0.16, { align: "right", color: C.accent4 });
+    });
+    pill(ix, 4.73, iw, 0.2, C.background2);
+    t("Combined daily view · Excel ↓", ix, 4.73, iw, 0.2, { bold: true, align: "center", color: C.accent2 });
+  }
+
+  // Files page
+  {
+    const x = 3.1, ix = x + 0.15, iw = PW - 0.3;
+    phone(x, "Files page");
+    t("LICKLES · FILES", ix, 1.3, iw, 0.17, { bold: true, color: C.accent2 });
+    t("Results", ix, 1.3, iw, 0.17, { align: "right", color: C.accent2 });
+    t("Sat 19 Dec · 09:15", ix, 1.46, iw, 0.16, { color: C.accent4 });
+    pill(ix, 1.68, iw, 0.5, C.background1, { color: THEME.colors.accent2, width: 1, dashType: "dash" });
+    t([{ text: "Drop today's files here", options: { bold: true, fontSize: 8.5, color: C.text2, breakLine: true } },
+       { text: "or choose files · day: 18 Dec", options: { fontSize: 7.5, color: C.accent4 } }],
+      ix, 1.68, iw, 0.5, { align: "center" });
+    t("TODAY'S FILES", ix, 2.27, iw, 0.15, { bold: true, fontSize: 7.5, color: C.accent2 });
+    const files = [
+      ["Blinkit", "✓ Read · uploaded 09:12", "ok"],
+      ["Swiggy Instamart", "✓ Read · uploaded 09:12", "ok"],
+      ["Zepto", "✕ Rejected: no \"Closing stock\" column", "bad"],
+      ["Flipkart Minutes", "✓ Read, see notes", "ok"],
+      ["BB Now", "Waiting for the file", "wait"],
+    ];
+    files.forEach(([p, st, kind], i) => {
+      const y = 2.45 + i * 0.41;
+      const line = kind === "bad" ? { color: THEME.colors.accent1, width: 1 } : kind === "wait" ? { color: THEME.colors.accent3, width: 1 }
+        : { color: THEME.colors.accent5, width: 0.75 };
+      pill(ix, y, iw, 0.36, C.background1, line);
+      t(p, ix + 0.07, y + 0.03, iw - 0.14, 0.15, { bold: true, color: C.text1 });
+      t(st, ix + 0.07, y + 0.18, iw - 0.1, 0.15, { fontSize: 7.5, bold: kind === "bad",
+        color: kind === "bad" ? C.accent1 : kind === "wait" ? C.accent6 : C.accent2 });
+    });
+    t("RUN HISTORY", ix, 4.53, iw, 0.15, { bold: true, fontSize: 7.5, color: C.accent2 });
+    t("Fri 18 Dec · 5 of 5 read · email 09:51", ix, 4.69, iw, 0.15, { fontSize: 7.5, color: C.text1 });
+    t("Thu 17 Dec · 5 of 5 read · Zepto resent", ix, 4.84, iw, 0.15, { fontSize: 7.5, color: C.text1 });
+  }
+
+  // What each one is for
+  T(s, "Two pages and one email", { x: 5.85, y: 1.15, w: 3.65, h: 0.4, fontSize: 18, bold: true, color: C.text2 });
+  const rows = [
+    ["Results page", "Everyone; the founder mostly on a phone. What needs action today, ranked by ₹, and what to make this week."],
+    ["Files page", "The ops person, on a laptop. Drop the five files; each says read or rejected, and why. Here Zepto was fixed by 09:42."],
+    ["Morning email, by 10 am", "₹ at risk, the top 3 alerts, sold yesterday, any missing file. One link to the Results page."],
+  ];
+  rows.forEach(([h, b], i) => {
+    const y = 1.68 + i * 0.85;
+    dot(s, 5.85, y + 0.02, 0.34, C.accent2, String(i + 1), C.background1);
+    T(s, [
+      { text: h, options: { bold: true, fontSize: 13, color: C.text2, breakLine: true } },
+      { text: b, options: { fontSize: 11, color: C.text1 } },
+    ], { x: 6.32, y, w: 3.18, h: 0.8, valign: "top" });
+  });
+  box(s, { x: 5.85, y: 4.27, w: 3.65, h: 0.55, fill: { color: C.background2 }, objectName: "later" });
+  T(s, [
+    { text: "Later, on the same numbers: ", options: { bold: true, color: C.accent1 } },
+    { text: "the dashboard and typed questions from the demo.", options: { color: C.text1 } },
+  ], { x: 5.97, y: 4.27, w: 3.45, h: 0.55, valign: "middle", fontSize: 11 });
+  T(s, "Sketches on the demo's sample data. File states are examples.", { x: 5.85, y: 4.88, w: 3.65, h: 0.2, fontSize: 9, italic: true, color: C.accent4 });
+  s.addNotes(
+    "Thirty seconds. This is what your team uses every morning from the start: two pages and one email. The demo's dashboard comes later, on the same numbers.\n\n" +
+    "Results page: the same ₹2.33 lakh and the same top alerts they will see in the demo at the end, on a phone, with what to do about each. " +
+    "This week's production sits under it, and the combined daily view downloads as Excel for your tracker.\n\n" +
+    "Files page: your team drops the five files at once. Each one says read or rejected, and why. Here Zepto's file was the wrong report, " +
+    "so it was kept out and named; they downloaded the right one and the numbers were redone by 09:42. The other four never waited.\n\n" +
+    "Morning email: the first screen of the day, without opening anything.\n\n" +
+    "Then slide 8: everything I can build, of which this is the start.");
+}
+
+// ---------------- 8. What I can offer ----------------
+pres.addSection({ title: "What I offer" });
+{
+  const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "What I offer" });
+  s.addText("What I can offer", { placeholder: "title" });
+  // Top row: where we start, on the files the team already downloads. Bottom row: where it grows.
+  const label = (text, y) => T(s, text, { x: 0.5, y, w: 9, h: 0.22, fontSize: 10, bold: true, color: C.accent2, charSpacing: 0.5 });
+  label("WHERE WE START", 1.1);
+  label("WHERE IT GROWS", 2.92);
+  const offers = [
+    ["One daily view", "All five portals, your warehouse stock and POs in one table, every morning."],
+    ["Alerts ranked by ₹", "Out of stock, near expiry and PO at risk, each with what to do."],
+    ["What to make, and when", "A weekly production suggestion. Later, batch sizes weighed against expiry."],
+    ["No more downloading", "Portals email scheduled reports; a robot fetches the rest, with your OK."],
+    ["Profit per pack", "Ads and discounts judged on what each pack earns, tested city by city."],
+    ["Ask and explore", "The dashboard from the demo, and questions typed in plain words."],
+  ];
+  offers.forEach(([h, b], i) => {
+    const col = i % 3, row = Math.floor(i / 3);
+    const x = 0.5 + col * 3.07, y = row === 0 ? 1.38 : 3.2;
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w: 2.86, h: 1.5, rectRadius: 0.08,
+      fill: { color: row === 0 ? C.background2 : C.background1 },
+      line: row === 0 ? { type: "none" } : { color: THEME.colors.accent4, width: 1, dashType: "dash" }, objectName: `offer ${h}` });
+    T(s, h, { x: x + 0.2, y: y + 0.15, w: 2.5, h: 0.4, valign: "middle", fontSize: 16, bold: true,
+      color: row === 0 ? C.text2 : C.accent1 });
+    T(s, b, { x: x + 0.2, y: y + 0.6, w: 2.5, h: 0.8, valign: "top", fontSize: 13, color: C.text1 });
+  });
+  s.addNotes(
+    "This is the whole offer, not a list to buy at once. Don't read the cards.\n\n" +
+    "Say: 'The top row is where we start. It runs on the files your team already downloads, so it needs nothing new from you. " +
+    "The bottom row is where it goes once the top row is proven on your data: no more downloading, profit per pack, and the dashboard.'\n\n" +
+    "Ask: 'Which of these matters most to you?' Listen. If growth matters more than ops, start with profit per pack instead of " +
+    "the production suggestion. Don't start with both.\n\n" +
+    "No price and no timeline here. If she asks how long: 'You'd see your own numbers on the results page within the first week.'");
+}
+
+// ---------------- 9. How we'd work together ----------------
+{
+  const s = pres.addSlide({ masterName: "DARK", sectionTitle: "What I offer" });
+  s.addText("How we'd work together", { placeholder: "title" });
+  const terms = [
+    ["Your account", "It runs in an AWS account in your name, in Mumbai. Your data stays in India."],
+    ["Grows in steps", "Each step adds to the last. Nothing is rebuilt, and each is priced once the one before works."],
+    ["Looked after", "I run and maintain it, reply the same day on working days, and write it all down."],
+    ["Honest numbers", "Every number comes from a calculation on your own files. No AI guesses."],
+  ];
+  terms.forEach(([h, b], i) => {
+    const x = 0.5 + i * 2.3;
+    box(s, { x, y: 1.3, w: 2.1, h: 1.95, fill: { color: i === 0 ? C.accent1 : C.background1 }, objectName: h });
+    T(s, h, { x: x + 0.15, y: 1.45, w: 1.8, h: 0.4, valign: "top", bold: true, fontSize: 17,
+      color: i === 0 ? C.background1 : C.text2 });
+    T(s, b, { x: x + 0.15, y: 1.95, w: 1.8, h: 1.2, valign: "top", fontSize: 13, color: i === 0 ? C.background1 : C.text1 });
+  });
+  T(s, "Start where it helps most. Grow it as it pays for itself.",
+    { x: 0.5, y: 3.65, w: 9, h: 0.4, fontSize: 18, italic: true, color: C.accent3, objectName: "long game" });
+  s.addNotes(
+    "This is the long game: what working together looks like, not a one-off job.\n\n" +
+    "Say the four cards in a line each. Ownership first: if we ever stop working together, it keeps running in her account.\n\n" +
+    "Price only if she asks here; otherwise it comes with the close after the demo (slide 10's notes). Don't price the later steps. " +
+    "If she asks what running it costs: roughly ₹10,000 to ₹15,000 a month to run and maintain, plus the AWS bill of about ₹800 " +
+    "a month, paid by her directly (slide 17).\n\n" +
+    "Then: 'Let me show you it working.'");
+}
+
+// ---------------- 10. Now, let's see it working (the live demo) ----------------
+pres.addSection({ title: "The demo" });
+{
+  const s = pres.addSlide({ masterName: "DARK", sectionTitle: "The demo" });
+  s.addText("Now, let's see it working", { placeholder: "title" });
+  T(s, "A working demo on made-up data that looks like your products. The portals are mock copies on my laptop.",
+    { x: 0.5, y: 1.1, w: 9, h: 0.4, fontSize: 15, color: C.accent5 });
+  const beats = [
+    ["Fetch yesterday's files", "A robot logs into five mock portals, downloads each report and checks it."],
+    ["See what needs action", "Money at risk counts down as yesterday's restocks close the alerts."],
+    ["Decide what to make", "The production plan, and what grows sales at your margins."],
+  ];
+  beats.forEach(([h, b], i) => {
+    const x = 0.5 + i * 3.07;
+    box(s, { x, y: 1.8, w: 2.86, h: 2.05, fill: { color: C.background1 }, objectName: `demo step ${i + 1}` });
+    dot(s, x + 0.2, 1.98, 0.46, C.accent1, String(i + 1), C.background1);
+    T(s, h, { x: x + 0.2, y: 2.58, w: 2.5, h: 0.4, fontSize: 17, bold: true, color: C.text2 });
+    T(s, b, { x: x + 0.2, y: 3.0, w: 2.5, h: 0.75, valign: "top", fontSize: 13, color: C.text1 });
+  });
+  T(s, "About 4 minutes. Every number on screen is sample data.",
+    { x: 0.5, y: 4.2, w: 9, h: 0.4, fontSize: 16, italic: true, color: C.accent3 });
+  s.addNotes(
+    "Say: 'Let me show you it working.' Then switch to the browser (http://localhost:8600, Today tab) " +
+    "and run the 4-minute script in Lickles_Demo_Script.pdf.\n\n" +
+    "The beat to land: Today starts at 3.62 lakh rupees at risk in 18 alerts, on data up to the 17th. Fetch yesterday's files, " +
+    "click See today, and stay quiet while the total counts down to 2.33 lakh in 5 alerts. Yesterday's files show 14 shelves " +
+    "were restocked, so those alerts closed by themselves; what's left still needs a person.\n\n" +
+    "Close after the demo, while the browser is still up: 'Can you send me one export from each portal and a copy of the tracker " +
+    "by tomorrow evening? I'll put the first step in writing the same day, and we can start on Tuesday. Who should I send it to?' " +
+    "If she asks the price: 'Starting is ₹20,000, half up front and half once it works on your data: the day's files in under " +
+    "10 minutes, and the alerts on your results page by 10 am. If it doesn't, you don't pay the second half.' Then stop talking. " +
+    "If she pushes back, keep the price and start with two platforms for ₹12,000. Never free.\n\n" +
+    "Then: 'With it I'll send everything I've assumed about Lickles, 41 points. Tell me where I'm wrong.'\n\n" +
+    "If the demo fails: go back to slide 4. The screenshot is the app, and the morning message is what lands on your phone every morning, " +
+    "built from your own files. Then close the same way.");
+}
+
+// ---------------- 11. Appendix contents ----------------
+pres.addSection({ title: "Appendix: how it's built" });
+{
+  const s = pres.addSlide({ masterName: "DARK", sectionTitle: "Appendix: how it's built" });
+  s.addText("Appendix: how it's built", { placeholder: "title" });
+  T(s, "Backup slides from our design decisions. Show one only when someone asks.",
+    { x: 0.5, y: 1.1, w: 9, h: 0.35, fontSize: 14, color: C.accent5 });
+  const rows = [
+    ["How is it built?", "System architecture"],
+    ["What if a portal fails?", "When one portal fails"],
+    ["What if a file is sent twice, or corrected?", "Nothing is counted twice"],
+    ["Can the AI make up numbers?", "Every number comes from a calculation"],
+    ["How does one alert reach ₹94,241?", "₹ at risk is valued at MRP for now"],
+    ["What does it cost? Is our data safe?", "What it costs, and who can touch it"],
+  ];
+  rows.forEach(([q, a], i) => {
+    const y = 1.65 + i * 0.52;
+    dot(s, 0.5, y + 0.02, 0.38, C.accent1, String(12 + i), C.background1);
+    T(s, q, { x: 1.05, y, w: 4.4, h: 0.42, valign: "middle", fontSize: 16, bold: true, color: C.background1 });
+    T(s, a, { x: 5.55, y, w: 3.95, h: 0.42, valign: "middle", fontSize: 13, color: C.accent5 });
+  });
+  s.addNotes(
+    "Nothing after slide 10 is part of the pitch. These are answers to have ready.\n\n" +
+    "In presenter view, type the slide number and press Enter to jump straight to it, then go back to where you were. " +
+    "If nobody asks how it's built, never show these.");
+}
+
+// ---------------- 12. System architecture (appendix) ----------------
+{
+  const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "Appendix: how it's built" });
   // Five stages, left to right, on a security and operations band. Bold tags say when each part arrives.
   // Icons: official AWS Architecture Icons (release 31 Jul 2026), unaltered, in aws-icons/.
   const ICON = (n) => `${__dirname}/aws-icons/${n}.png`;
@@ -308,49 +594,46 @@ pres.addSection({ title: "The solution" });
       name: "Data ingestion", outcome: "Files come in by themselves", w: 2.4, head: C.accent2,
       icons: [["eventbridge", "EventBridge\nScheduler", 0.76], ["s3", "Amazon\nS3", 0.5], ["stepfunctions", "Step\nFunctions", 0.6], ["lambda", "AWS\nLambda", 0.5]],
       body: [
-        [null, "From Blinkit, Swiggy Instamart, Zepto, Flipkart Minutes and BB Now, plus your warehouse stock and POs."],
-        [null, "Starts at 7 am, or as soon as a file arrives. Each portal runs on its own, so one problem never holds up the rest."],
-        ["Pilot:", "your team uploads the files. This always works as a backup."],
-        ["Month 1:", "files come in on their own, by email or direct link if a portal offers it, or a robot with your written OK."],
+        [null, "Your 5 portals, plus warehouse stock and POs. Runs at 7 am."],
+        [null, "One portal failing never stops the rest."],
+        ["To start:", "your team uploads."],
+        ["Next:", "files arrive by themselves."],
       ],
     },
     {
       name: "Check and store", outcome: "Bad files kept out", w: 1.55, head: C.accent2,
       icons: [["s3", "Amazon\nS3", 0.6], ["aurora", "Amazon\nAurora", 0.6]],
       body: [
-        [null, "Checks every file: columns, dates, product codes."],
-        [null, "Bad files are set aside. Repeats count once."],
-        [null, "Originals are kept. Clean data goes into one database that sleeps when idle."],
-        ["Pilot:", "all of this from day one."],
+        [null, "Checks columns, dates, codes."],
+        [null, "Bad files kept out. Repeats count once."],
+        ["To start:", "from day one."],
       ],
     },
     {
       name: "Forecast and decide", outcome: "Alerts and a production plan", w: 1.9, head: C.accent1, dark: true,
       icons: [["lambda", "AWS\nLambda", 0.6], ["aurora", "Amazon\nAurora", 0.6]],
       body: [
-        [null, "Predicts sales for each product, platform and city. Ignores sold-out days."],
-        [null, "Flags stock-outs, near expiry and POs at risk. Says what to make, how much, when."],
-        ["Pilot:", "a weekday average."],
-        ["Month 2:", "a smarter model, if it's better."],
-        ["Month 3:", "never make more than sells before expiry."],
+        [null, "Forecast per product, platform, city."],
+        [null, "Three alerts, and what to make when."],
+        ["To start:", "weekday average."],
+        ["Then:", "smarter model, if better."],
       ],
     },
     {
       name: "Ask", outcome: "Type a question", w: 1.45, head: C.accent4, later: true,
       icons: [["bedrock", "Amazon\nBedrock", 0.6], ["aurora", "Amazon\nAurora", 0.6]],
       body: [
-        [null, "Ask a question. The AI finds the numbers in your data and answers in a sentence."],
-        [null, "It never makes up a number."],
-        ["Later.", "Tool not chosen yet. Likely Amazon Bedrock."],
+        [null, "Ask in plain words, get a sentence back."],
+        [null, "Numbers only from your data."],
+        ["Later.", ""],
       ],
     },
     {
       name: "Deliver and act", outcome: "Sent every morning", w: 1.4, head: C.accent2,
       icons: [["ses", "Amazon\nSES", 0.52], ["cloudfront", "Amazon\nCloudFront", 0.74]],
       body: [
-        ["Pilot:", "a morning message and a simple results page."],
-        ["Month 3:", "a dashboard, if you want one."],
-        [null, "Your team marks POs as shipped, and the next run uses that."],
+        ["To start:", "morning message and results page."],
+        ["Later:", "dashboard, if wanted."],
       ],
     },
   ];
@@ -395,8 +678,8 @@ pres.addSection({ title: "The solution" });
       if (text) runs.push({ text, options: { color: ink, breakLine: !last } });
     });
     const ty = CARD_Y + 0.1 + ICO + 0.03 + 0.32 + 0.03;
-    txt(runs, { x: x + 0.1, y: ty, w: st.w - 0.2, h: CARD_Y + CARD_H - 0.05 - ty, valign: "top", lineSpacingMultiple: 0.9,
-      paraSpaceAfter: 2.5, objectName: `stage ${i + 1} text` });
+    txt(runs, { x: x + 0.1, y: ty, w: st.w - 0.2, h: CARD_Y + CARD_H - 0.05 - ty, valign: "top", fontSize: 11,
+      lineSpacingMultiple: 0.95, paraSpaceAfter: 6, objectName: `stage ${i + 1} text` });
 
     x += st.w + GAP;
   });
@@ -445,82 +728,261 @@ pres.addSection({ title: "The solution" });
     bx += w;
   });
 
-  s.addNotes(require(__dirname + "/slide7_notes.js"));
+  s.addNotes(require(__dirname + "/architecture_notes.js"));
 }
 
-// ---------------- 8. The 2-week pilot ----------------
-pres.addSection({ title: "The pilot" });
-{
-  const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "The pilot" });
-  s.addText("The 2-week pilot", { placeholder: "title" });
-  box(s, { x: 0.5, y: 1.25, w: 3.0, h: 2.45, fill: { color: C.text2 }, objectName: "price" });
-  T(s, "₹20,000", { x: 0.7, y: 1.45, w: 2.6, h: 0.9, fontSize: 44, bold: true, color: C.background1,
-    fontFace: THEME.headFontFace });
-  T(s, "Half to start, half when it hits the target. Miss the target, skip the second half.",
-    { x: 0.7, y: 2.35, w: 2.6, h: 1.2, valign: "top", color: C.accent5 });
-  const rows = [
-    ["Scope", "Daily combined view, three alerts, weekly production suggestion for your top 5 SKUs"],
-    ["Success", "Daily upload under 10 minutes. Alerts on your results page by 10 am on 9 of 10 working days"],
-    ["From you", "One export from each portal, a copy of the tracker, an AWS account in your name, one contact for 15 minutes a day"],
-  ];
-  rows.forEach(([h, b], i) => {
-    const y = 1.25 + i * 0.85;
-    T(s, h, { x: 3.85, y, w: 1.3, h: 0.7, valign: "top", bold: true, color: C.accent1, fontSize: 16 });
-    T(s, b, { x: 5.15, y, w: 4.35, h: 0.75, valign: "top" });
-  });
-  const weeks = [
-    ["Week 1", "Your exports in, combined view live on your results page"],
-    ["Week 2", "Alerts and production suggestion live, results review"],
-  ];
-  weeks.forEach(([h, b], i) => {
-    const x = 0.5 + i * 4.6;
-    box(s, { x, y: 4.0, w: 4.4, h: 0.85, fill: { color: i === 0 ? C.background2 : C.accent5 }, objectName: h });
-    T(s, [{ text: h + "   ", options: { bold: true, color: C.text2 } }, { text: b, options: { color: C.text1 } }],
-      { x: x + 0.2, y: 4.0, w: 4.0, h: 0.85, valign: "middle" });
-  });
-  s.addNotes(
-    "Say the price once, plainly, then stop talking and wait.\n\n" +
-    "If they push back, keep the price and cut the scope: ₹12,000 for two platforms first, the rest after. " +
-    "Do not go to free: a free pilot gets no attention from their team.\n\n" +
-    "The pilot runs on AWS from day one, in an account in her name. Before day one we need that account, a subdomain " +
-    "of her domain for email, and logins for the people who upload. She pays AWS directly: about ₹800 a month before tax, " +
-    "an estimate on assumed sizes (slide 7).\n\n" +
-    "'Daily upload under 10 minutes' is the time her team spends getting the day's files in, instead of the hour of pasting.\n\n" +
-    "If they ask about later: running and maintaining it is roughly ₹10,000 to ₹15,000 a month, on top of the AWS bill; " +
-    "bigger builds are quoted separately after the pilot.");
-}
 
-// ---------------- 9. After the pilot ----------------
+// ---------------- 13. When one portal fails (ADR-0003) ----------------
 {
-  const s = pres.addSlide({ masterName: "DARK", sectionTitle: "The pilot" });
-  s.addText("After the pilot", { placeholder: "title" });
-  const stones = [
-    ["Pilot", "2 weeks", "Daily view, alerts, production suggestion", true],
-    ["Month 1", "No downloading", "Scheduled reports, then the fetch robot, one portal at a time", false],
-    ["Month 2", "Profit per pack", "Real forecast, ads and discounts judged on your costs, tested in one city", false],
-    ["Month 3", "Production link", "Batch sizes weighed against expiry; the dashboard if you want it", false],
+  const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "Appendix: how it's built" });
+  s.addText("When one portal fails", { placeholder: "title" });
+  T(s, "Once files arrive by themselves, each portal runs on its own every morning at 7. Zepto is only an example.",
+    { x: 0.5, y: 1.08, w: 9, h: 0.3, fontSize: 12, color: C.accent4 });
+  const lanes = [
+    ["Blinkit", true], ["Swiggy Instamart", true], ["Zepto", false], ["Flipkart Minutes", true], ["BB Now", true],
   ];
-  stones.forEach(([h, sub, b, on], i) => {
-    const x = 0.5 + i * 2.3;
-    box(s, { x, y: 1.3, w: 2.1, h: 1.95, fill: { color: on ? C.accent1 : C.background1 }, objectName: h });
-    T(s, h, { x: x + 0.15, y: 1.42, w: 1.8, h: 0.4, bold: true, fontSize: 18, color: on ? C.background1 : C.text2 });
-    T(s, sub, { x: x + 0.15, y: 1.82, w: 1.8, h: 0.35, bold: true, fontSize: 14, color: on ? C.accent3 : C.accent1 });
-    T(s, b, { x: x + 0.15, y: 2.2, w: 1.8, h: 0.95, valign: "top", fontSize: 13, color: on ? C.background1 : C.text1 });
-    if (i < stones.length - 1) arrow(s, x + 2.1, 2.27, 0.2, C.accent5);
+  lanes.forEach(([p, ok], i) => {
+    const y = 1.48 + i * 0.36;
+    box(s, { x: 0.5, y, w: 1.55, h: 0.3, fill: { color: C.background2 }, objectName: `lane ${p}` });
+    T(s, p, { x: 0.6, y, w: 1.45, h: 0.3, valign: "middle", fontSize: 11, bold: true, color: C.text2 });
+    T(s, ok ? "✓  File in, checked, saved" : "✕  Check failed: kept apart. Email with the upload link",
+      { x: 2.2, y, w: 4.2, h: 0.3, valign: "middle", fontSize: 11, bold: !ok, color: ok ? C.accent2 : C.accent1 });
   });
+  box(s, { x: 6.5, y: 1.48, w: 3.0, h: 1.74, fill: { color: C.text2 }, objectName: "morning message goes out" });
   T(s, [
-    { text: "Next step: ", options: { bold: true, color: C.accent3 } },
-    { text: "send one export from each portal and a copy of the tracker. We start Monday 22 Dec.",
-      options: { color: C.background1 } },
-  ], { x: 0.5, y: 3.6, w: 9, h: 0.8, fontSize: 20 });
-  T(s, "All of it runs in an AWS account in your name. Each month adds to it; nothing is rebuilt.",
-    { x: 0.5, y: 4.5, w: 9, h: 0.35, fontSize: 14, color: C.accent5, objectName: "built once on AWS" });
+    { text: "The message still goes out", options: { bold: true, fontSize: 14, color: C.background1, breakLine: true } },
+    { text: "Calculations run on whatever arrived. Zepto's alerts are paused and labelled \"missing today\". " +
+        "A missing file is never shown as zero sales.", options: { fontSize: 11, color: C.accent5 } },
+  ], { x: 6.68, y: 1.48, w: 2.7, h: 1.74, valign: "middle", paraSpaceAfter: 4 });
+
+  // the morning, minute by minute
+  const steps = [
+    ["07:00", "Run starts, five branches at once"],
+    ["about 07:15", "Good files are in, checked and saved"],
+    ["about 07:30", "Tries run out; failure email with the upload link"],
+    ["07:50 latest", "Message goes out, never held back"],
+    ["10:00", "Still missing? Reminder to ops and the owner"],
+    ["Any time after", "File uploaded, numbers redone, short update"],
+  ];
+  const X0 = 1.25, STEP = 1.5;
+  s.addShape(pres.shapes.LINE, { x: X0, y: 3.62, w: STEP * 5, h: 0, line: { color: THEME.colors.accent5, width: 3 } });
+  steps.forEach(([tm, txt], i) => {
+    const cx = X0 + i * STEP;
+    const col = i === 2 || i === 4 ? C.accent1 : C.accent2;
+    dot(s, cx - 0.13, 3.49, 0.26, col);
+    T(s, tm, { x: cx - 0.72, y: 3.82, w: 1.44, h: 0.25, align: "center", bold: true, fontSize: 12, color: col });
+    T(s, txt, { x: cx - 0.72, y: 4.07, w: 1.44, h: 0.62, align: "center", valign: "top", fontSize: 10.5, color: C.text1 });
+  });
+  T(s, "Times after 07:00 are design targets, not measurements. At the start your team uploads the files; this is how mornings run once files come in by themselves.",
+    { x: 0.5, y: 4.78, w: 9, h: 0.32, fontSize: 10, italic: true, color: C.accent4 });
   s.addNotes(
-    "Do not price months 1 to 3 tonight. Each phase gets its own scope and price after the pilot results.\n\n" +
-    "Built once: the upload page, checks, database and alerts from the pilot stay. Month 1 only changes how the file arrives; " +
-    "months 2 and 3 add to the same calculations.\n\n" +
-    "Close: 'Can you send me one export from each portal and a copy of the tracker by tomorrow evening? " +
-    "I'll confirm the scope in writing the same day and we start Monday. Who should I send the one-page pilot note to?'");
+    "Each portal runs on its own branch, with its own retries: 1, 5, then 15 minutes. One failure never holds up the rest.\n\n" +
+    "A bad or missing file gets a failure email straight away: which portal, why, and the upload link. The morning message goes out by 07:50 whatever happens, " +
+    "and says what is missing. Once someone uploads the file, the numbers are redone and a short update goes out.\n\n" +
+    "Route per portal, first one that works: an API or SFTP feed, then an emailed report, then the robot once you've given written OK for that portal. " +
+    "The upload page always works. Nobody has confirmed an API or emailed report for any portal yet, so none is assumed.");
+}
+
+// ---------------- 14. Nothing is counted twice (ADR-0003, the hash rule) ----------------
+{
+  const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "Appendix: how it's built" });
+  s.addText("Nothing is counted twice", { placeholder: "title" });
+  // Step 1: the whole file
+  T(s, "STEP 1 · THE WHOLE FILE", { x: 0.5, y: 1.15, w: 3, h: 0.25, fontSize: 10, bold: true, color: C.accent2 });
+  const flow = [
+    ["A file arrives", "schedule, email or upload", C.background2, C.text2],
+    ["Fingerprint the whole file", "same file, same fingerprint", C.text2, C.background1],
+    ["Seen before? Skip it", "nothing changes; the repeat is logged", C.background2, C.text2],
+  ];
+  flow.forEach(([h, sub, fill, ink], i) => {
+    const y = 1.48 + i * 0.95;
+    box(s, { x: 0.5, y, w: 2.9, h: 0.72, fill: { color: fill }, objectName: h });
+    T(s, [
+      { text: h, options: { bold: true, fontSize: 13, color: ink, breakLine: true } },
+      { text: sub, options: { fontSize: 10.5, color: ink === C.background1 ? C.accent5 : C.text1 } },
+    ], { x: 0.65, y, w: 2.6, h: 0.72, valign: "middle" });
+    if (i < 2) s.addShape(pres.shapes.LINE, { x: 1.95, y: y + 0.74, w: 0, h: 0.19, line: { color: THEME.colors.accent4, width: 1.5, endArrowType: "triangle" } });
+  });
+  T(s, "New file? Compare it row by row →", { x: 0.5, y: 4.4, w: 2.9, h: 0.3, fontSize: 11, bold: true, color: C.accent1 });
+
+  // Step 2: each row
+  T(s, "STEP 2 · EACH ROW   key: day + product + platform + city", { x: 3.8, y: 1.15, w: 5.7, h: 0.25, fontSize: 10, bold: true, color: C.accent2 });
+  const hdr = (t) => ({ text: t, options: { bold: true, color: THEME.colors.lt1, fill: { color: THEME.colors.dk2 } } });
+  const rows = [
+    ["18 Dec · Peri Peri · Mumbai", "40 sold", "40 sold", "Same: left alone"],
+    ["18 Dec · Peri Peri · Hyderabad", "52 sold", "58 sold", "Updated, logged 52 → 58"],
+    ["18 Dec · Butter Garlic · Hyderabad", "none", "17 sold", "Added, logged"],
+    ["18 Dec · Wasabi · Mumbai", "9 sold", "not in file", "Kept; a person is asked"],
+  ];
+  s.addTable([[hdr("Row (Zepto)"), hdr("Saved"), hdr("Re-sent"), hdr("What happens")],
+    ...rows.map((r) => r.map((c, j) => ({ text: c, options: { bold: j === 3, color: j === 3 ? THEME.colors.accent2 : THEME.colors.dk1 } })))], {
+    x: 3.8, y: 1.48, w: 5.7, colW: [2.2, 0.8, 0.9, 1.8], fontSize: 10.5, fontFace: "+mn-lt", rowH: 0.42, valign: "middle",
+    border: { type: "solid", pt: 0.75, color: THEME.colors.accent5 }, fill: { color: THEME.colors.lt1 }, margin: 0.06,
+    objectName: "row comparison",
+  });
+  box(s, { x: 3.8, y: 3.75, w: 5.7, h: 0.6, fill: { color: C.background2 }, objectName: "change log" });
+  T(s, [
+    { text: "Change log: ", options: { bold: true, color: C.text2 } },
+    { text: "which row, old value, new value, which file, who or what sent it, and when.", options: { color: C.text1 } },
+  ], { x: 3.95, y: 3.75, w: 5.45, h: 0.6, valign: "middle", fontSize: 12 });
+  T(s, "Sample rows; products and numbers are made up. A wrong correction can be undone: the upload page can bring an earlier file back.",
+    { x: 3.8, y: 4.45, w: 5.7, h: 0.45, fontSize: 10, italic: true, color: C.accent4 });
+  s.addNotes(
+    "A wrong file is worse than a late one, so every file goes through two checks.\n\n" +
+    "First the whole file gets a fingerprint. The same file sent twice has the same fingerprint, so the repeat is skipped and logged.\n\n" +
+    "A new file is compared row by row, keyed on day, product, platform and city. Unchanged rows are left alone. A changed row is updated and the old " +
+    "and new values are logged. A new row is added. A row missing from the new file is kept, and a person is asked.\n\n" +
+    "So if someone uploads Zepto twice, or Zepto re-sends a corrected file, nothing is counted twice, and you can always see which file changed which number.");
+}
+
+// ---------------- 15. Every number comes from a calculation (ADR-0001) ----------------
+{
+  const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "Appendix: how it's built" });
+  s.addText("Every number comes from a calculation", { placeholder: "title" });
+  const cols = [
+    ["Code computes", ["Alerts", "₹ at risk", "Demand", "The production suggestion"], "Each one can be traced and re-run.", C.accent2, false],
+    ["A model may, later", ["Turn a typed question into a query", "Write the sentence around the result"], "Typed questions are a later, optional stage.", C.accent4, true],
+    ["A model never", ["Reads the data and states a number", "Makes the forecast"], "Its numbers can't be trusted, and nobody could check them.", C.accent1, false],
+  ];
+  cols.forEach(([h, items, foot, col, later], i) => {
+    const x = 0.5 + i * 3.07;
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: 1.15, w: 2.86, h: 2.15, rectRadius: 0.08,
+      fill: { color: later ? C.background1 : C.background2 },
+      line: later ? { color: THEME.colors.accent4, width: 1.25, dashType: "dash" } : { type: "none" }, objectName: h });
+    T(s, h, { x: x + 0.18, y: 1.25, w: 2.5, h: 0.4, fontSize: 17, bold: true, color: col });
+    T(s, items.map((t, k) => ({ text: t, options: { bullet: true, breakLine: k < items.length - 1 } })),
+      { x: x + 0.18, y: 1.7, w: 2.55, h: 1.0, valign: "top", fontSize: 12, paraSpaceAfter: 3 });
+    T(s, foot, { x: x + 0.18, y: 2.72, w: 2.55, h: 0.5, valign: "top", fontSize: 10, italic: true, color: C.accent4 });
+  });
+  // the later flow
+  T(s, "IF A MODEL IS ADDED LATER", { x: 0.5, y: 3.48, w: 4, h: 0.22, fontSize: 10, bold: true, color: C.accent4 });
+  const flow = [
+    ["Typed question", C.background2, C.text2],
+    ["Model writes the query", C.background2, C.text2],
+    ["Query runs on your data: the numbers", C.text2, C.background1],
+    ["Model writes the sentence, numbers copied", C.background2, C.text2],
+    ["Answer, with the query shown", C.background2, C.text2],
+  ];
+  const W = 1.62, G = 0.225;
+  flow.forEach(([t, fill, ink], i) => {
+    const x = 0.5 + i * (W + G);
+    box(s, { x, y: 3.78, w: W, h: 0.62, fill: { color: fill }, objectName: `flow ${i + 1}` });
+    T(s, t, { x: x + 0.06, y: 3.78, w: W - 0.12, h: 0.62, align: "center", valign: "middle", fontSize: 10.5, bold: i === 2, color: ink });
+    if (i < flow.length - 1) arrow(s, x + W + 0.02, 4.09, G - 0.04, THEME.colors.accent4);
+  });
+  T(s, "Code checks every number in the sentence against the query result. If one doesn't match, the answer is not shown.",
+    { x: 0.5, y: 4.55, w: 9, h: 0.4, fontSize: 12, bold: true, color: C.accent1 });
+  s.addNotes(
+    "Decisions here cost money: what to dispatch, what to produce, which PO to chase. Language models are weak with numbers: they round, add wrongly or invent a figure.\n\n" +
+    "So plain code computes every number: alerts, money at risk, demand, the production suggestion. Each one can be traced to a line of code or a query and re-run.\n\n" +
+    "In the demo there is no AI at all. The six questions each run the query shown under the answer.\n\n" +
+    "If typed questions are added later, the model only writes the query and the sentence. The numbers come from the query, and code checks the sentence against them. " +
+    "The model gets a read-only login, and never makes the forecast.");
+}
+
+// ---------------- 16. ₹ at risk is valued at MRP for now (ADR-0002) ----------------
+{
+  const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "Appendix: how it's built" });
+  s.addText("₹ at risk is valued at MRP for now", { placeholder: "title" });
+  // Worked example: the top alert after the fetch
+  box(s, { x: 0.5, y: 1.15, w: 4.3, h: 2.95, fill: { color: C.background2 }, objectName: "worked example" });
+  T(s, "Top alert: Peri Peri, Blinkit, Bengaluru", { x: 0.7, y: 1.25, w: 3.95, h: 0.3, fontSize: 12, bold: true, color: C.text2 });
+  T(s, "₹94,241", { x: 0.7, y: 1.55, w: 3.95, h: 0.62, fontSize: 36, bold: true, color: C.accent1, fontFace: THEME.headFontFace });
+  T(s, "about ₹5,544 of sales a day at MRP × (3 days out + the next 14 days)",
+    { x: 0.7, y: 2.17, w: 3.95, h: 0.45, fontSize: 12, color: C.text1, valign: "top" });
+  // split bar, to scale: 16,631 of 94,241
+  const BX = 0.7, BW = 3.9, lostW = BW * 16631 / 94241;
+  s.addShape(pres.shapes.RECTANGLE, { x: BX, y: 2.75, w: lostW, h: 0.38, fill: { color: C.accent1 }, line: { type: "none" }, objectName: "lost so far" });
+  s.addShape(pres.shapes.RECTANGLE, { x: BX + lostW, y: 2.75, w: BW - lostW, h: 0.38, fill: { color: C.accent3 }, line: { type: "none" }, objectName: "at risk from today" });
+  T(s, [
+    { text: "₹16,631", options: { bold: true, color: C.accent1, breakLine: true } },
+    { text: "lost so far", options: { color: C.text1 } },
+  ], { x: BX, y: 3.2, w: 1.3, h: 0.45, fontSize: 11, valign: "top" });
+  T(s, [
+    { text: "₹77,610", options: { bold: true, color: C.accent6, breakLine: true } },
+    { text: "at risk from today, if nobody acts", options: { color: C.text1 } },
+  ], { x: BX + lostW + 0.1, y: 3.2, w: BW - lostW - 0.1, h: 0.45, fontSize: 11, valign: "top", align: "right" });
+  T(s, "Sample data from the demo, after the fetch.", { x: 0.7, y: 3.75, w: 3.9, h: 0.25, fontSize: 9.5, italic: true, color: C.accent4 });
+
+  // How each alert is valued
+  T(s, "How each alert is valued today", { x: 5.1, y: 1.15, w: 4.4, h: 0.3, fontSize: 13, bold: true, color: C.text2 });
+  const hdr = (t) => ({ text: t, options: { bold: true, color: THEME.colors.lt1, fill: { color: THEME.colors.dk2 } } });
+  s.addTable([[hdr("Alert"), hdr("₹ at risk today")],
+    ["Out of stock", "normal daily sales × (days out + 14) × MRP"],
+    ["Low stock", "sales the shelf would miss over 14 days × MRP"],
+    ["Near expiry", "units that won't sell before the cut-off × MRP"],
+    ["PO at risk", "PO quantity × MRP"],
+  ].map((r, i) => i === 0 ? r : r.map((c, j) => ({ text: c, options: { bold: j === 0, color: THEME.colors.dk1 } }))), {
+    x: 5.1, y: 1.5, w: 4.4, colW: [1.2, 3.2], fontSize: 10.5, fontFace: "+mn-lt", rowH: 0.43, valign: "middle",
+    border: { type: "solid", pt: 0.75, color: THEME.colors.accent5 }, fill: { color: THEME.colors.lt1 }, margin: 0.06,
+    objectName: "valuation rules",
+  });
+  T(s, "MRP overstates the loss, but it ranks the alerts in the right order: platform margins sit in a narrow band (22–28% in the sample).",
+    { x: 5.1, y: 3.7, w: 4.4, h: 0.5, fontSize: 10.5, color: C.text1, valign: "top" });
+
+  // Now vs later
+  const stages = [
+    ["To start", "At MRP, and labelled \"at MRP\""],
+    ["With your real terms", "What Lickles receives, loss shown apart"],
+    ["Later", "Profit per pack, with your cost to make"],
+  ];
+  stages.forEach(([h, b], i) => {
+    const x = 0.5 + i * 3.07;
+    box(s, { x, y: 4.33, w: 2.86, h: 0.65, fill: { color: i === 0 ? C.text2 : C.background2 }, objectName: h });
+    T(s, [
+      { text: h, options: { bold: true, fontSize: 12, color: i === 0 ? C.accent3 : C.accent1, breakLine: true } },
+      { text: b, options: { fontSize: 10.5, color: i === 0 ? C.background1 : C.text1 } },
+    ], { x: x + 0.15, y: 4.33, w: 2.6, h: 0.65, valign: "middle" });
+    if (i < 2) arrow(s, x + 2.88, 4.655, 0.17, THEME.colors.accent4);
+  });
+  s.addNotes(
+    "If asked how one alert reaches that much: 'Normal daily sales times the days already out plus the next 14 days, at MRP, if nobody acts. " +
+    "On your data we'll show it after the platform's margin too.'\n\n" +
+    "For Peri Peri on Blinkit, Bengaluru: about ₹5,544 a day at MRP, times 17 days, is ₹94,241. ₹16,631 of that is already lost; ₹77,610 is still at risk from today.\n\n" +
+    "Why MRP: we don't have your selling prices or platform margins yet, and MRP is the same for every platform, so it ranks the alerts correctly. " +
+    "We say 'at MRP' everywhere so nobody mistakes it for profit. In the sample, the opening ₹3.62 lakh at MRP is about ₹2.67 lakh after platform margins.\n\n" +
+    "Margins, costs, batch sizes and lead times stay labelled as assumptions until you give us the real ones.");
+}
+
+// ---------------- 17. What it costs, and who can touch it (ADR-0003) ----------------
+{
+  const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "Appendix: how it's built" });
+  s.addText("What it costs, and who can touch it", { placeholder: "title" });
+  const stats = [
+    ["₹793", "a month: idle plus 30 morning runs ($8.58)", C.text2],
+    ["₹20", "one full morning run, five portals ($0.21)", C.accent2],
+    ["₹201", "a month if no run ever happened ($2.18)", C.accent4],
+  ];
+  stats.forEach(([big, small, col], i) => {
+    const y = 1.15 + i * 1.0;
+    box(s, { x: 0.5, y, w: 3.6, h: 0.88, fill: { color: C.background2 }, objectName: `cost ${i + 1}` });
+    T(s, big, { x: 0.68, y, w: 1.3, h: 0.88, valign: "middle", fontSize: 30, bold: true, color: col, fontFace: THEME.headFontFace });
+    T(s, small, { x: 2.0, y, w: 2.0, h: 0.88, valign: "middle", fontSize: 11, color: C.text1 });
+  });
+  T(s, "Paid by you, straight to AWS. Before tax, on assumed file sizes; prices for Mumbai checked 19 Dec 2026. Not the building fee.",
+    { x: 0.5, y: 4.2, w: 3.6, h: 0.75, fontSize: 10, italic: true, color: C.accent4, valign: "top" });
+
+  const cards = [
+    ["You own it", "The AWS account is in your name, in Mumbai, so the data stays in India. If we stop working together, it keeps running."],
+    ["Our access is removable", "A role with two-step login, never ownership. You can remove it in one click."],
+    ["Portal logins locked away", "Only if the robot is switched on: encrypted, each readable only by its own portal's robot. Never in code, email or chat."],
+    ["Everything is logged", "Every run, upload and changed row, with who and when. Two email alarms: a run failed, or never started."],
+  ];
+  cards.forEach(([h, b], i) => {
+    const x = 4.45 + (i % 2) * 2.55, y = 1.15 + Math.floor(i / 2) * 1.5;
+    box(s, { x, y, w: 2.45, h: 1.38, fill: { color: i === 0 ? C.text2 : C.background2 }, objectName: h });
+    T(s, [
+      { text: h, options: { bold: true, fontSize: 13, color: i === 0 ? C.accent3 : C.text2, breakLine: true } },
+      { text: b, options: { fontSize: 11, color: i === 0 ? C.background1 : C.text1 } },
+    ], { x: x + 0.15, y: y + 0.1, w: 2.15, h: 1.2, valign: "top", paraSpaceAfter: 4 });
+  });
+  s.addNotes(
+    "Nothing runs all day, so the AWS bill is small: about ₹793 a month for the full automated system, before tax. " +
+    "The database is most of each run's cost, so the real figure depends on your file sizes; we confirm it on your real files. " +
+    "This is the AWS bill, paid by you directly. It is not my fee.\n\n" +
+    "Ownership: everything is created in your name. I get a role with two-step login that you can remove at any time. " +
+    "At the start I never get a portal password; your team downloads the files as today.\n\n" +
+    "Alarms: one email if a run fails, and one if no run started by 07:15, because a job that never starts sends no error.");
 }
 
 (async () => {

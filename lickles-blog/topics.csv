@@ -1,17 +1,26 @@
-slug,target_phrase,intent,product_to_link,season,status,blogger_id,url,notes
-office-snack-ideas,office snack ideas,ideas,rice-chips,all year,drafted,,,First post. Also mentions makhana.
-kids-tiffin-snack-ideas,tiffin snack ideas for kids,ideas,makhana,school term (Jun to Mar),idea,,,
-makhana-chaat-recipe,makhana chaat recipe,recipe,makhana,all year,idea,,,Crowded phrase; win with a short clear recipe and variations.
-makhana-bhel-recipe,makhana bhel recipe,recipe,makhana,all year,idea,,,
-rice-chips-chaat,rice chips chaat,recipe,rice-chips,all year,idea,,,Little competition; uses ready rice chips as the base.
-party-snack-platter-ideas,party snack platter ideas,ideas,rice-chips,Diwali and New Year,idea,,,
-new-year-party-snacks,new year party snacks,seasonal,rice-chips,late Dec,idea,,,Push by 26 Dec to be useful this year; else keep for next December.
-lohri-party-snacks,lohri party snacks,seasonal,makhana,early Jan (Lohri 13 Jan),idea,,,Publish by 5 Jan.
-movie-night-snacks,movie night snacks at home,ideas,rice-chips,all year,idea,,,
-evening-snacks-with-tea,evening snacks with tea,ideas,rice-chips,monsoon and winter,idea,,,
-train-journey-snacks,snacks for train journey,ideas,makhana,holidays (Apr to Jun and Oct to Dec),idea,,,
-how-to-keep-makhana-crispy,how to keep makhana crispy,how-to,makhana,monsoon,idea,,,Storage tips only; no shelf life claims for Lickles packs.
-what-is-makhana,what is makhana,informational,makhana,all year,idea,,,Plain facts only (fox nut seed; much of it from Bihar). No nutrition.
-makhana-snack-mix,makhana trail mix,recipe,makhana,all year,idea,,,
-vrat-makhana-recipes,makhana recipes for vrat,recipe,makhana,Navratri and Sawan,idea,,,Only link a Lickles pack if Lickles confirms it suits vrat (seasoning). Otherwise skip this topic.
-holi-party-snacks,holi party snacks,seasonal,rice-chips,early Mar,idea,,,Publish by mid Feb.
+slug,target_phrase,intent,product_to_link,season,status,blogger_id,url,notes,pillar
+office-snack-ideas,office snack ideas,ideas,rice-chips,all year,drafted,,,First post. Also mentions makhana.,Everyday snacking
+kids-tiffin-snack-ideas,tiffin snack ideas for kids,ideas,makhana,school term (Jun to Mar),drafted,,,,Everyday snacking
+makhana-chaat-recipe,makhana chaat recipe,recipe,makhana,all year,idea,,,Crowded phrase; win with a short clear recipe and variations.,Recipes
+makhana-bhel-recipe,makhana bhel recipe,recipe,makhana,all year,idea,,,,Recipes
+rice-chips-chaat,rice chips chaat,recipe,rice-chips,all year,idea,,,Little competition; uses ready rice chips as the base.,Recipes
+party-snack-platter-ideas,party snack platter ideas,ideas,rice-chips,Diwali and New Year,idea,,,,Occasions
+new-year-party-snacks,new year party snacks,seasonal,rice-chips,late Dec,drafted,,,Push by 26 Dec to be useful this year; else keep for next December.,Occasions
+lohri-party-snacks,lohri party snacks,seasonal,makhana,early Jan (Lohri 13 Jan),drafted,,,Publish by 5 Jan.,Occasions
+movie-night-snacks,movie night snacks at home,ideas,rice-chips,all year,idea,,,,Everyday snacking
+evening-snacks-with-tea,evening snacks with tea,ideas,rice-chips,monsoon and winter,drafted,,,,Everyday snacking
+train-journey-snacks,snacks for train journey,ideas,makhana,holidays (Apr to Jun and Oct to Dec),idea,,,,Everyday snacking
+how-to-keep-makhana-crispy,how to keep makhana crispy,how-to,makhana,monsoon,idea,,,Storage tips only; no shelf life claims for Lickles packs.,Makhana basics
+what-is-makhana,what is makhana,informational,makhana,all year,idea,,,Plain facts only (fox nut seed; much of it from Bihar). No nutrition.,Makhana basics
+makhana-snack-mix,makhana trail mix,recipe,makhana,all year,idea,,,,Recipes
+vrat-makhana-recipes,makhana recipes for vrat,recipe,makhana,Navratri and Sawan,idea,,,Only link a Lickles pack if Lickles confirms it suits vrat (seasoning). Otherwise skip this topic.,Recipes
+holi-party-snacks,holi party snacks,seasonal,rice-chips,early Mar,idea,,,Publish by mid Feb.,Occasions
+new-age-snacks-india,new age snacks in india,informational,makhana,all year,idea,,,"Trend piece on newer snack formats people now pick (makhana, rice chips, seed and puffed mixes). Generic only; nothing on how Lickles makes its packs.",New age
+gaming-night-snacks,snacks for gaming night,ideas,rice-chips,all year,idea,,,"One-hand, mess-free snacks for long gaming or binge sessions. Keep apart from movie-night-snacks.",New age
+peri-peri-makhana,peri peri makhana recipe,recipe,makhana,all year,idea,,,Home recipe with a global seasoning. Link a Lickles global flavour only once Lickles confirms its name and link.,Global gourmet
+gourmet-snack-board,gourmet snack board ideas,ideas,rice-chips,"Christmas, New Year, weddings",idea,,,"A small board for 2 to 6 with dips, cheese and global flavours next to Indian snacks. Keep apart from party-snack-platter-ideas.",Global gourmet
+famous-snacks-of-india,famous snacks of india by state,informational,makhana,all year,idea,,,State by state tour; makhana under Bihar. Common-knowledge facts only; check each state's snack.,Snack game of India
+indian-street-food-at-home,indian street food snacks at home,recipe,rice-chips,all year,idea,,,"Chaat, bhel, sev puri and more at home. Keep apart from rice-chips-chaat and makhana-bhel-recipe, which are single recipes.",Snack game of India
+prawn-crackers-recipe,how to make prawn crackers at home,how-to,,all year,idea,,,"Waits on Lickles: the product name and link for this flavour, and whether the pack is veg or non-veg (the dot on the label). Never say a pack holds real shrimp or chicken unless the label says so.",Non-veg flavours
+tandoori-snacks,tandoori snacks for party,recipe,,winter and parties,idea,,,"Waits on Lickles: the product name and link for this flavour, and whether the pack is veg or non-veg (the dot on the label). Never say a pack holds real shrimp or chicken unless the label says so.",Non-veg flavours
+non-veg-party-snacks,non veg party snacks,ideas,,"New Year, IPL, weekends",idea,,,"Waits on Lickles: the product name and link for this flavour, and whether the pack is veg or non-veg (the dot on the label). Never say a pack holds real shrimp or chicken unless the label says so.",Non-veg flavours

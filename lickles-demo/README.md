@@ -16,7 +16,7 @@ The server starts the mock portals by itself when the robot first runs. Nothing 
 - **Check the starting state.** Today shows **₹3.62 lakh at risk in 18 alerts**, with the badge *Sample data · sales to 17 Dec*. If it shows ₹2.33 lakh, the fetch has already run: reset.
 - **Reset** without restarting: Fetch → "Runs this session and reset" → "Reset the demo to before the fetch", or `curl -X POST localhost:8600/api/reset`. Restarting the server also resets everything, because the demo state lives in memory.
 - **Share your whole screen** if you tick "Show the browser while it works": the robot opens its own Chrome window. Rehearse this once; it is the least tested path.
-- The full click-by-click script is `../Lickles_Demo_Script.pdf`.
+- The full click-by-click script is `../call/Lickles_Demo_Script.pdf`.
 
 ## If something goes wrong
 

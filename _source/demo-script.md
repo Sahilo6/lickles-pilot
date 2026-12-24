@@ -9,7 +9,7 @@ Everything on screen is made-up sample data: 8 of their flavours, 5 platforms, 4
 1. Open Terminal and run `cd ~/Desktop/Lickles/lickles-demo && python3 server.py`, then open **http://localhost:8600** in Chrome. It opens on **Today**: the ask box on top, the big red total under it.
 2. **Share your whole screen**, not just the browser tab. The robot opens its own Chrome window and they need to see it. Zoom the browser so the red total and the first alert fit on screen together.
 3. Do one full dry run with the script below. Then reset: **Fetch** tab → **Runs this session and reset** → **Reset the demo to before the fetch**. No restart needed. Or in Terminal: `curl -X POST localhost:8600/api/reset`.
-4. Have Lickles_Pilot_Deck.pptx open on slide 4, and this sheet on a second screen or your phone.
+4. Have Lickles_Proposal_Deck.pptx (in the same call folder) open. The demo starts from slide 10, near the end of the deck. Keep page 1 of the call prep on a second screen or your phone. This sheet is backup.
 
 **Check the starting state:** Today should show **₹3.62 lakh at risk, 18 alerts**, with the badge *Sample data · sales to 17 Dec*. That is the stale view before the robot runs. After the fetch the app has 18 Dec and shows the view for Sat 19 Dec. The numbers below are the after-fetch numbers.
 
@@ -54,7 +54,7 @@ Then pick **Peri Peri Makhana, Blinkit, Mumbai** in the three boxes (ads are alr
 
 **3:40 to 4:00. Ask, and the honest close.** (Today, the box at the top)
 Click **Today**, then the red question chip *Are we paying for ads on products that are out of stock?* The answer appears right under the box: "₹2,400 of ads in the last 7 days ran while the product was out of stock, mostly Peri Peri Makhana on Blinkit, Bengaluru." Click **Show the query behind this answer**. "Every number comes from a query on your data, never from the AI guessing."
-"Batch sizes, costs, margins and shelf-life rules here are my guesses, and the effects are planted in the sample data. With your real files, the first two weeks get the daily view and alerts running on your numbers, and I check the estimates against your past sales. That's the pilot." Back to the deck, slide 7.
+"Batch sizes, costs, margins and shelf-life rules here are my guesses, and the effects are planted in the sample data. With your real files, we start with the daily view and alerts running on your numbers, and I check the estimates against your past sales." Then close, with the browser still up: the close line is on page 1 of the call prep and in slide 10's notes.
 
 ---
 
@@ -82,7 +82,7 @@ Click **Today**, then the red question chip *Are we paying for ads on products t
 
 Go to deck slide 4 (the morning message) and slide 5 (search position chart) and say:
 
-"I won't show you a dashboard on fake numbers. This message is what the pilot sends to your phone every morning, built from your own files. Send me one export from each portal and I'll show you this same message on your real data within three working days."
+"I won't show you a dashboard on fake numbers. This message is what lands on your phone every morning, built from your own files. Send me one export from each portal and I'll show you this same message on your real data within three working days."
 
 If you need the full message to read out:
 

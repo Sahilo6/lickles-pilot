@@ -5,7 +5,7 @@ No network and no Google libraries here.
 
 Files:
   brand.md      front matter: products, allowed links, banned words, nutrition words
-  topics.csv    the keyword plan, one row per post, and what Blogger said back
+  topics.csv    the keyword plan, one row per post, its pillar, and what Blogger said back
   posts/*.md    one post each: front matter plus a markdown body
 
 Links inside a post:
@@ -30,7 +30,7 @@ POSTS_DIR = HERE / "posts"
 TOPICS_FILE = HERE / "topics.csv"
 
 TOPIC_COLUMNS = ["slug", "target_phrase", "intent", "product_to_link", "season",
-                 "status", "blogger_id", "url", "notes"]
+                 "status", "blogger_id", "url", "notes", "pillar"]
 STATUSES = ("idea", "drafted", "pushed", "live")
 FAQ_HEADING = "Questions people ask"
 

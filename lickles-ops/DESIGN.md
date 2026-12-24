@@ -20,8 +20,9 @@ They live in `engine/status.py` and are shown in the legend on every tab.
 | Pouches against the PI | Short, or the SKU is not in the PI | Units above 85% of the PI's pouches | Spare |
 | Sales trend, last 7 days against the 7 before | 20% down or worse | 5% to 20% down | Otherwise |
 | Production call, share of the last 14 days against the plan's share | More than 5 points apart | More than 2 points apart | Within 2 points |
+| Blinkit stock for the Shark Tank surge | Stock left by the air date does not cover the first surge day | Covers the first day, not the whole surge | Covers every surge day |
 
-The trend and production-call numbers are proposed. The client has not confirmed them.
+The trend, production-call and surge numbers (5 times normal sales for 3 days, stock at Blinkit 3 days before airing) are proposed. The client has not confirmed them.
 
 ## Words on the page
 

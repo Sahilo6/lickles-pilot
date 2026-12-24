@@ -1,7 +1,7 @@
 # Lickles: build plan after the call (Part B)
 
 [AFTER THE CALL / FOLLOW-UP]. Written 19 Dec 2026. This is Part B of `_source/PROMPT.md`.
-It builds on the decisions in `docs/adr/` (ADR-0001 to ADR-0005) and never contradicts the deck or `call-prep.md`.
+It builds on the decisions in `docs/adr/` (ADR-0001 to ADR-0003) and never contradicts the deck or `call-prep.md`.
 
 Read B7 (phases) and B8 (money) first if you only have ten minutes.
 
@@ -14,7 +14,7 @@ student builder. Anything that depends on the client's answers says which discov
 
 | Phase | When (earliest) | What the client gets | Effort | Price |
 |---|---|---|---|---|
-| **0. Pilot** | 2 weeks from the day the exports arrive (aim: Mon 22 Dec) | Combined daily view in their Sheet, three alerts, weekly production suggestion for the top 5 SKUs, morning message | about 40 h | ₹20,000 (fixed) |
+| **0. Pilot** | 2 weeks from the day the exports arrive (aim: Tue 22 Dec) | Combined daily view in their Sheet, three alerts, weekly production suggestion for the top 5 SKUs, morning message | about 40 h | ₹20,000 (fixed) |
 | **1. No downloading** | Jan, after the results review | Scheduled email reports read automatically; then the fetch robot, one portal at a time | about 45 h | ₹25,000–35,000 |
 | **2. Profit per pack** | Feb | A tested forecast per SKU, ads and discounts judged on their own costs, one city test | about 50 h | ₹30,000–40,000 |
 | **3. Production link** | May (no deliveries during Mar–Apr exams) | Batch size weighed against expiry, a reorder point per SKU; a dashboard if they want it | about 35 h + 40 h dashboard | ₹20,000–25,000 + ₹25,000–35,000 |
@@ -42,9 +42,9 @@ Each phase is priced only after the one before it shows results (deck slide 9 no
 | 2 | **Scheduled email reports, read automatically** | High | Clean: the portal sends them | Free | Low | **Phase 1, step 1.** Covers every portal that can email a scheduled report (Q9) |
 | 3 | **Combined export from 1DigitalStack or GobbleCube** | High | Depends on their contract | Free if allowed | Low | Ask (Q1, Q9). If they already send one combined export, the pilot gets smaller and better (`call-prep.md` A1) |
 | 4 | **Drive drop folder with automatic checks** | Medium: a person still downloads | Clean | Free | Low | **The pilot.** No passwords leave the client |
-| 5 | **Fetch robot (browser automation) on the client's own logins** | Medium: breaks when a page changes | Grey: needs the client's written OK and a check of each portal's terms | Close to zero to run | Medium to high | **Phase 1, step 2**, for portals with no email report, one at a time (ADR-0001) |
+| 5 | **Fetch robot (browser automation) on the client's own logins** | Medium: breaks when a page changes | Grey: needs the client's written OK and a check of each portal's terms | Close to zero to run | Medium to high | **Phase 1, step 2**, for portals with no email report, one at a time (ADR-0003) |
 
-### Phased approach (ADR-0001)
+### Phased approach (ADR-0003)
 
 1. **Pilot:** the client's team downloads as today and drops the files in a Drive folder they own.
 2. **Phase 1, step 1:** turn on scheduled email reports. A Gmail filter labels them; a script saves the attachment into the same drop folder.
@@ -64,7 +64,7 @@ falls back to a person dropping the file by hand.
 - OTP, in order of preference:
   1. The portal offers an authenticator app (TOTP): the robot reads the code from the stored secret. Ask.
   2. The OTP goes to a shared ops inbox: the robot reads it through the Gmail API with read-only access to that one label.
-  3. The OTP goes to a phone: the robot pings a person on WhatsApp and waits up to 15 minutes for the reply (ADR-0005, "wait for callback").
+  3. The OTP goes to a phone: the robot pings a person on WhatsApp and waits up to 15 minutes for the reply (ADR-0003, "wait for callback").
 - If no code arrives in time, that portal is skipped for the day and the morning message says "Zepto: please drop today's file by hand".
 
 ### When a portal changes its layout
@@ -137,7 +137,7 @@ erDiagram
 
 | Option | Fits this size? | Cost | The client can open it? | Writes (PO status) | Verdict |
 |---|---|---|---|---|---|
-| **Google Sheets** | Yes. 5 platforms × 4 cities × about 8 SKUs × 365 days is about 60,000 rows a year, far inside the 10 million cell limit | ₹0 | Yes, it's their tool | Easy | **Pilot and Phase 1** (ADR-0002) |
+| **Google Sheets** | Yes. 5 platforms × 4 cities × about 8 SKUs × 365 days is about 60,000 rows a year, far inside the 10 million cell limit | ₹0 | Yes, it's their tool | Easy | **Pilot and Phase 1** (old plan; the pilot now runs on AWS, ADR-0003) |
 | **Neon Postgres** (serverless) | Yes, for years | Free tier; scales to zero when idle | Through the Sheet or a dashboard | Easy, transactional | **When the Sheet gets too small** |
 | Supabase Postgres | Yes | Free tier, but free projects pause after a week idle | Through its table editor | Easy | Fine alternative. Neon chosen because it scales to zero without pausing the project |
 | BigQuery | Far more than needed | Free tier covers it | Through Connected Sheets or Looker Studio | Awkward for row updates | Rejected: built for big analytics, clumsy for PO status edits |
@@ -148,8 +148,8 @@ Apps Script's 6-minute limit; or two people edit the combined table at once. The
 ### Orchestration
 
 - **Pilot and Phase 1 step 1:** Google Apps Script with a time trigger (daily, 9:30 am) and a Gmail trigger. Free, inside the client's account.
-- **Phase 1 step 2 onward:** EventBridge Scheduler + AWS Step Functions + Lambda, in an AWS account in the client's name (ADR-0005). Step Functions waits for OTPs, runs the portals in parallel and retries each one.
-- **Rejected:** cron on a small server (pays all day for minutes of work), n8n and Prefect (need an always-on host or a paid plan), GitHub Actions cron (best-effort timing). Reasons in ADR-0005.
+- **Phase 1 step 2 onward:** EventBridge Scheduler + AWS Step Functions + Lambda, in an AWS account in the client's name (ADR-0003). Step Functions waits for OTPs, runs the portals in parallel and retries each one.
+- **Rejected:** cron on a small server (pays all day for minutes of work), n8n and Prefect (need an always-on host or a paid plan), GitHub Actions cron (best-effort timing). Reasons in ADR-0003.
 
 ### Google Sheets in both directions
 
@@ -190,7 +190,7 @@ real files, both versions run on the same input, and the outputs must match row 
 | 2 | Exponential smoothing (ETS) per SKU | Phase 2, with 3+ months of history | Picks up trend; cheap; `statsforecast` runs in seconds |
 | 3 | **LightGBM**, one model across all series, with weekday, festival, discount, ad spend, search rank, stockout and lag features | Phase 2, only if it beats step 2 in the backtest | Learns promotions and festivals across products. Prophet is skipped: it needs long history and is slow |
 
-No LLM ever predicts a number (ADR-0003).
+No LLM ever predicts a number (ADR-0001).
 
 ### Censored demand
 
@@ -266,7 +266,7 @@ window becomes a write-off, however cheap the bigger batch is per pack.
 - Read-only by default. Writes only through `propose_update`, and only after a person confirms.
 - Every number in an answer must appear in a tool result. A code check compares the numbers in the
   sentence with the query output. If one doesn't match, the answer is not shown.
-- The query that produced an answer is shown and is the one that ran (fixes review finding 1, ADR-0003).
+- The query that produced an answer is shown and is the one that ran (fixes review finding 1, ADR-0001).
 
 ### Cost controls
 
@@ -333,7 +333,7 @@ client's real questions before choosing, and pick the cheapest one that answers 
 | Part | Where | Monthly cost |
 |---|---|---|
 | Pilot: Sheet, Drive folder, Apps Script, email | Client's Google account | ₹0 |
-| Phase 1: robot, Step Functions, Lambda, S3, Parameter Store | AWS account in the client's name, Mumbai region | close to ₹0, inside the free tiers (ADR-0005). Budget ₹500 for safety |
+| Phase 1: robot, Step Functions, Lambda, S3, Parameter Store | AWS account in the client's name, Mumbai region | close to ₹0, inside the free tiers (ADR-0003). Budget ₹500 for safety |
 | Database, if needed | Neon free tier | ₹0 |
 | Dashboard | Looker Studio | ₹0 |
 | LLM, if added | Anthropic API | under ₹500 at the volume in B4 |
@@ -375,7 +375,7 @@ An AWS budget alert at ₹500 a month emails the owner and Sahil.
 
 ### Phase 0. The 2-week paid pilot
 
-Dates: from the day the exports arrive (aim Mon 22 Dec). The two weeks include 25 Dec and 1 Jan, so count
+Dates: from the day the exports arrive (aim Tue 22 Dec). The two weeks include 25 Dec and 1 Jan, so count
 "10 working days" from the start and agree the end date in the pilot note. This week also covers New Year's Eve, likely their busiest snack week.
 
 | | |
@@ -491,7 +491,7 @@ Invoices: one per payment, with what was delivered. Payment terms: within 7 days
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
 | A portal changes its export layout | High | Medium | Strict column checks, the file is rejected not half-read, others go through, under an hour to fix (B1) |
-| The robot breaks a portal's terms, or the account gets flagged | Medium | High | Email reports first; the robot only with written OK and a terms check, one portal at a time; a separate robot login per portal where possible (ADR-0001) |
+| The robot breaks a portal's terms, or the account gets flagged | Medium | High | Email reports first; the robot only with written OK and a terms check, one portal at a time; a separate robot login per portal where possible (ADR-0003) |
 | Logins from AWS addresses get extra checks or OTP every time | Medium | Medium | Test one portal before promising "no downloading"; OTP wait built in; fall back to the manual drop |
 | Poor data quality (blanks, merged cities, wrong codes) gives false alerts | High at first | High | Fix review findings 2 and 3 before the first real files; health tab; parity check against the Python reference |
 | Little history for forecasting | High | Medium | Simple, explainable methods first; pooling; never quote accuracy before the backtest (B3) |
@@ -501,4 +501,4 @@ Invoices: one per payment, with what was delivered. Payment terms: within 7 days
 | The pilot runs over Christmas and New Year | Certain | Medium | Count 10 working days; the 10 am target applies when files arrive by 9:30; agree the end date in the pilot note |
 | The success metric depends on their team dropping files | Medium | High | "Provided the files are in the folder by 9:30" written into the metric; a reminder at 9:15 if a file is missing |
 | 1DigitalStack or GobbleCube already covers the need | Medium | High | Q1 asked first; pivot to their export + warehouse + production if so (`call-prep.md` A1) |
-| ₹ at risk looks inflated (valued at MRP) | Medium | Medium | Say "at MRP"; switch to net of platform margin when real terms arrive (ADR-0004) |
+| ₹ at risk looks inflated (valued at MRP) | Medium | Medium | Say "at MRP"; switch to net of platform margin when real terms arrive (ADR-0002) |
